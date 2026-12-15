@@ -59,6 +59,7 @@
 유튜브 재생목록 `나혼자 끝내는 독학 [일본어] 첫걸음`(넥서스랭귀지) 본강의 Day 01~19 + 복습(Day 13·20)을 교재 쪽수와 함께 정리한 새 챕터입니다. 여행회화·단어장과 섞지 않고 별도 묶음으로 들어갑니다.
 
 - 구성: **Day(강) 배지 + Step(기능별) 카테고리**. 카드마다 문형 / 뜻 / 모범 문장(일본어·가나·한글 발음) / 🍶 후쿠오카 실전 예문(음성 따로) / 팁.
+- **핵심 표현 강조**: Step 제목 아래 `핵심` 칩 줄에 그 Step의 문형이 한눈에 모여 있고, 카드마다 `핵심 표현` 배지(문형 + 붙이는 규칙 + 뜻)를 앰버색으로 띄웁니다. 모범 문장·후쿠오카 예문·한글 발음 안에서는 해당 문형 문자열만 `<mark class="hl-pattern">`(일본어=청록, 발음=앰버)로 표시합니다. 강조 문자열은 `data/core.json`(생성: `make_core.py`)에 카드별로 들어 있습니다.
 - 맨 위 `📅 20일 로드맵`을 펼치면 Day 01~20 목차가 나오고, 강 이름을 누르면 그 Day 문형만 모아 봅니다.
 - 검색은 문형·뜻·예문까지 훑습니다. 카드·듣고 맞추기 모드도 그대로 동작합니다.
 
@@ -90,6 +91,7 @@ app.js            화면·오디오·학습 모드 로직
 data/phrases.json 여행회화 문장 원본
 data/words.json   기초 단어 원본 (30카테고리)
 data/step.json    1~20강 문형 원본 (Step 16개)
+data/core.json    1~20강 카드별 핵심 표현 강조 정보 (rule·hl·hlk / make_core.py가 생성)
 data.js           위 JSON을 페이지용으로 합친 결과 (build.py가 생성)
 audio/*.mp3       문장 182 + 듣기 답변 12 + 단어 598 + 1~20강 250 = 1,042
 icon.svg / icon-192.png / icon-512.png / manifest.json   홈 화면 추가용
@@ -100,6 +102,7 @@ gen_audio.py      edge-tts 로 MP3 생성 (없는 파일만)
 verify.py         로컬 HTTP 로 모든 경로 200 확인
 verify_browser.py 여행회화 탭 동작·콘솔 오류 확인
 verify_words.py   기초 단어장 탭 동작·콘솔 오류 확인
+verify_core.py    1~20강 핵심 표현 강조(칩·배지·mark) 렌더 확인 + 스크린샷
 deploy.sh         빌드 후 GitHub main 브랜치로 push
 ```
 
@@ -109,9 +112,11 @@ deploy.sh         빌드 후 GitHub main 브랜치로 push
    - 문장: `id`, `cat`, `level`, `ko`, `ja`, `kana`, `pron`, `tip` (듣기 카드는 `reply_*` 도)
    - 단어: `id`(`w-...`), `cat`(`w-...`), `kind:"word"`, `ja`, `kana`, `ko`, `pron`, `say`(음성으로 읽을 읽기), `tip`
    - 1~20강: `(lesson, page, form, ko, ja, kana, pron, ex_ja, ex_kana, ex_pron, ex_ko, tip)` + `examples_fix.py` 의 예문 교체 표
-2. `python3 gen_audio.py` — 새 id 의 MP3만 생성 (`--force` 로 전체 재생성, `--only talk|word|step` 로 범위 지정)
-3. `python3 build.py && python3 verify.py` — data.js 생성과 경로 확인
-4. `./deploy.sh` — 빌드 후 배포
+   - 1~20강 강조: `make_core.py` 의 `ROWS` 에 `(id, rule, hl, hlk)` — `rule`은 붙이는 규칙(한국어), `hl`은 문장 안에서 강조할 일본어 문자열, `hlk`는 한국어 발음 문자열. 문장에 없는 문자열은 그냥 무시됩니다.
+2. `python3 make_core.py` — 1~20강 강조 표를 `data/core.json` 으로 (문형을 추가했다면 `ROWS` 에 한 줄 추가)
+3. `python3 gen_audio.py` — 새 id 의 MP3만 생성 (`--force` 로 전체 재생성, `--only talk|word|step` 로 범위 지정)
+4. `python3 build.py && python3 verify.py` — data.js 생성과 경로 확인
+5. `./deploy.sh` — 빌드 후 배포
 
 ## 배포
 
