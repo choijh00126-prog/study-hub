@@ -182,7 +182,6 @@ body::before {
   font-weight: 700;
   color: var(--dim);
   font-variant-numeric: tabular-nums;
-  line-height: 1;
 }
 .scopes button.on {
   background: linear-gradient(180deg, rgba(34, 211, 238, .22), rgba(46, 230, 168, .12));
