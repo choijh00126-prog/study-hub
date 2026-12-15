@@ -18,13 +18,15 @@
   var REPLY_COUNT = ITEMS.filter(function (p) { return p.reply_ja; }).length;
   function setOf(p) { return p.set || 'talk'; }
   function totals() {
-    var t = { talk: 0, word: 0 };
+    var t = {};
+    Object.keys(SETS).forEach(function (k) { t[k] = 0; });
     ITEMS.forEach(function (p) { t[setOf(p)] = (t[setOf(p)] || 0) + 1; });
     return t;
   }
   var TOTALS = totals();
-  var scope = D.sets && D.sets.word ? lsGet('jph.scope.v1', 'talk') : 'talk';
-  if (scope !== 'word' && scope !== 'talk') scope = 'talk';
+  var SCOPES = Object.keys(SETS).length ? Object.keys(SETS) : ['talk'];
+  var scope = lsGet('jph.scope.v1', 'talk');
+  if (SCOPES.indexOf(scope) < 0) scope = 'talk';
 
   /* ---------------- helpers ---------------- */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -60,6 +62,7 @@
   var mode = 'list';
   var wordOpen = {};   // 기초 단어장 아코디언 펼침 상태
   var wordAll = false;  // 모두 펼치기
+  var dayFilter = 0;    // 독학 1~20강: 보고 있는 Day (0=전체)
 
   var listView = $('#listView'), flashView = $('#flashView'), quizView = $('#quizView');
   var catsEl = $('#cats'), searchWrap = $('#searchWrap'), qInput = $('#q');
@@ -127,16 +130,22 @@
     if (!p || !p.reply_ja) return;
     playAudio(p.id + '-reply', p.reply_ja, rate, btn);
   }
+  function playExample(p, rate, btn) {
+    if (!p || !p.ex_ja) return;
+    playAudio(p.id + '-ex', p.ex_say || p.ex_ja, rate, btn);
+  }
 
   /* ---------------- filter ---------------- */
   function filtered() {
     var qq = query.trim().toLowerCase();
     return ITEMS.filter(function (p) {
       if (setOf(p) !== scope) return false;
+      if (scope === 'step' && dayFilter && p.lesson !== dayFilter) return false;
       if (cat === 'star') { if (!stars[p.id]) return false; }
       else if (cat !== 'all' && p.cat !== cat) return false;
       if (!qq) return true;
-      var hay = [p.ko, p.ja, p.kana, p.pron, p.tip || '', p.reply_ko || '', p.reply_ja || '', p.reply_pron || ''].join(' ').toLowerCase();
+      var hay = [p.ko, p.ja, p.kana, p.pron, p.tip || '', p.form || '', p.reply_ko || '', p.reply_ja || '', p.reply_pron || '',
+        p.ex_ja || '', p.ex_kana || '', p.ex_ko || ''].join(' ').toLowerCase();
       return hay.indexOf(qq) >= 0;
     });
   }
@@ -152,6 +161,9 @@
     if (scope === 'word') {
       footStat.textContent = '단어 ' + TOTALS.word + '개 · 카테고리 ' + scopeCats().length + '개 · 음성 ' +
         (TOTALS.word + REPLY_COUNT) + '개 · 남성 음성(Keita)';
+    } else if (scope === 'step') {
+      footStat.textContent = '문형 ' + TOTALS.step + '개 · Step ' + scopeCats().length + '개 · Day 01~20 · 음성 ' +
+        (TOTALS.step * 2) + '개 · 남성 음성(Keita)';
     } else {
       footStat.textContent = '문장 ' + TOTALS.talk + '개 · 음성 ' + (TOTALS.talk + REPLY_COUNT) + '개 · 남성 음성(Keita)';
     }
@@ -163,14 +175,15 @@
         var on = b.getAttribute('data-scope') === scope;
         b.classList.toggle('on', on);
         b.setAttribute('aria-selected', String(on));
+        var nEl = b.querySelector('.n');
+        var key = b.getAttribute('data-scope');
+        if (nEl && TOTALS[key] != null) nEl.textContent = TOTALS[key];
       });
     }
-    var nTalk = $('#scopeTalkN'), nWord = $('#scopeWordN');
-    if (nTalk) nTalk.textContent = TOTALS.talk;
-    if (nWord) nWord.textContent = TOTALS.word;
     var sub = SETS[scope] && SETS[scope].subtitle;
     if (sub) $('#appSub').textContent = sub;
     document.body.classList.toggle('word-scope', scope === 'word');
+    document.body.classList.toggle('step-scope', scope === 'step');
   }
 
   function paintSpeed() {
@@ -328,8 +341,130 @@
     listView.innerHTML = html;
   }
 
+  /* ---------------- 독학 일본어 첫걸음 1~20강 ---------------- */
+  var ROADMAP = [
+    [1, '히라가나 외우기'],
+    [2, '가타카나 외우기'],
+    [3, '인사 표현 익히기'],
+    [4, '저는 박미애입니다 — 명사 です·こそあど·の'],
+    [5, '고양이 사료는 없습니까? — あります·います'],
+    [6, '제 꿈은 축구 선수였습니다 — 부정·과거'],
+    [7, '가방 매장은 4층입니다 — 숫자·시간·요일'],
+    [8, '생일은 4월 24일입니다 — 날짜·나이·で'],
+    [9, '별로 맛이 없습니다 — い형용사'],
+    [10, '아유미 씨는 요리를 잘하네요 — な형용사·비교'],
+    [11, '인터넷으로 뉴스를 봅니다 — 동사 ます형'],
+    [12, '밤늦게까지 리포트를 썼습니다 — 과거·권유'],
+    [13, '중간 점검 복습문제'],
+    [14, '아침밥을 먹고 나서 회사에 갑니다 — て형'],
+    [15, '일본에 가려고 생각하고 있습니다 — 예정·희망'],
+    [16, '큰 소리로 읽어 주시겠어요? — 부탁'],
+    [17, '중국에 간 적이 있습니다 — 가능·경험'],
+    [18, '차를 주차해도 됩니까? — 허가·금지'],
+    [19, '회사에 가야 합니다 — 의무·ない형'],
+    [20, '최종 확인 복습문제']
+  ];
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function roadmapHTML() {
+    var rows = ROADMAP.map(function (r) {
+      var list = ITEMS.filter(function (p) { return setOf(p) === 'step' && p.lesson === r[0]; });
+      var n = list.length;
+      var steps = [];
+      list.forEach(function (p) {
+        var s = parseInt(String(p.cat).replace('s', ''), 10);
+        if (steps.indexOf(s) < 0) steps.push(s);
+      });
+      steps.sort(function (a, b) { return a - b; });
+      return '<button type="button" class="rmrow' + (dayFilter === r[0] ? ' on' : '') + '"' +
+        ' data-act="set-day" data-day="' + r[0] + '"' + (n ? '' : ' disabled') + '>' +
+        '<span class="d">Day ' + pad2(r[0]) + '</span>' +
+        '<span class="t">' + esc(r[1]) + '</span>' +
+        '<span class="n">' + (n ? n + '문형' + (steps.length ? ' · Step ' + steps.join('·') : '') : '복습') + '</span>' +
+      '</button>';
+    }).join('');
+    return '<details class="roadmap">' +
+      '<summary>📅 20일 로드맵 · 강별로 보기 <span class="rm-sum">Day 01~20</span></summary>' +
+      '<div class="rmlist">' + rows + '</div>' +
+      '<p class="rmnote">유튜브 <a href="https://www.youtube.com/playlist?list=PLoqLIzk63qWEM83r5BLuz73H4XfJyRcqq" target="_blank" rel="noopener">나혼자 끝내는 독학 [일본어] 첫걸음</a> 본강의 Day 01~19 + 복습(Day 13·20) 기준. 강 이름을 누르면 그 Day 문형만 보여요.</p>' +
+      '</details>';
+  }
+
+  function stepCardHTML(p) {
+    var c = CAT[p.cat] || { icon: '・', name: p.cat, color: '#2EE6A8' };
+    var isMem = !!mem[p.id], isStar = !!stars[p.id];
+    var stepNo = parseInt(String(p.cat).replace('s', ''), 10);
+    var lesson = p.lesson + '강' + (p.page ? ' · ' + p.page : '');
+    return '<article class="card pcard' + (isMem ? ' is-mem' : '') + '" data-id="' + p.id + '"' +
+      ' style="--c:' + c.color + ';--c-10:' + tint(c.color, .1) + ';--c-30:' + tint(c.color, .3) +
+      ';--c-45:' + tint(c.color, .45) + ';--c-60:' + tint(c.color, .6) + '">' +
+      '<div class="card-head">' +
+        '<span class="badge b-lesson">' + lesson + '</span>' +
+        '<span class="badge b-cat">' + c.icon + ' Step ' + stepNo + '</span>' +
+        '<span class="grow"></span>' +
+        '<button type="button" class="icon-btn star' + (isStar ? ' on' : '') + '" data-act="star" aria-pressed="' + isStar + '" aria-label="즐겨찾기">' + (isStar ? '★' : '☆') + '</button>' +
+        '<button type="button" class="mem-btn' + (isMem ? ' on' : '') + '" data-act="mem" aria-pressed="' + isMem + '">' + (isMem ? '외움 ✓' : '외웠어요') + '</button>' +
+      '</div>' +
+      '<p class="pat" lang="ja">' + esc(p.form) + '</p>' +
+      '<p class="pko" lang="ko">' + esc(p.ko) + '</p>' +
+      '<div class="ja-row">' +
+        '<p class="ja sm" lang="ja">' + esc(p.ja) + '</p>' +
+        '<button type="button" class="play" data-act="play" aria-label="모범 문장 재생">' + ICON_PLAY + '</button>' +
+      '</div>' +
+      '<p class="kana" lang="ja">' + esc(p.kana) + '</p>' +
+      '<div class="pron-row">' +
+        '<span class="pron" lang="ko">' + esc(p.pron) + '</span>' +
+        '<button type="button" class="slow-btn" data-act="slow" aria-label="천천히 재생">🐢 천천히</button>' +
+      '</div>' +
+      '<div class="reply">' +
+        '<div class="reply-top"><span class="reply-label">🍶 후쿠오카 예문</span>' +
+        '<span class="r-pron" lang="ko">' + esc(p.ex_pron || '') + '</span></div>' +
+        '<p class="r-ko" lang="ko">' + esc(p.ex_ko || '') + '</p>' +
+        '<div class="r-ja-row"><p class="r-ja" lang="ja">' + esc(p.ex_ja) + '</p>' +
+        '<button type="button" class="play small" data-act="play-ex" aria-label="예문 재생">' + ICON_PLAY + '</button></div>' +
+        '<p class="r-kana" lang="ja">' + esc(p.ex_kana || '') + '</p>' +
+      '</div>' +
+      (p.tip ? '<p class="tip" lang="ko">💡 ' + esc(p.tip) + '</p>' : '') +
+      '</article>';
+  }
+
+  function renderStepList() {
+    var items = filtered();
+    var html = '';
+    if (cat === 'all' && !query.trim()) html += roadmapHTML();
+    if (dayFilter) {
+      html += '<div class="daybar"><span>Day ' + pad2(dayFilter) + ' 문형만 보는 중</span>' +
+        '<button type="button" data-act="clear-day">전체 보기</button></div>';
+    }
+    if (!items.length) {
+      listView.innerHTML = html + emptyHTML('이 조건에 맞는 문형이 없어요.<br>다른 Step이나 검색어로 찾아보세요.');
+      return;
+    }
+    html += '<div class="w-toolbar"><span>Step ' + groups().length + '개 · 문형 ' + items.length + '개</span></div>';
+    html += groups().map(function (g) {
+      var all = ITEMS.filter(function (p) { return p.cat === g.cat.id; });
+      var n = all.filter(function (p) { return mem[p.id]; }).length;
+      var days = [];
+      all.forEach(function (p) { if (days.indexOf(p.lesson) < 0) days.push(p.lesson); });
+      days.sort(function (a, b) { return a - b; });
+      return '<section class="group" style="--c:' + g.cat.color + '">' +
+        '<div class="group-head">' +
+          '<span class="g-icon" aria-hidden="true">' + g.cat.icon + '</span>' +
+          '<h2>' + esc(g.cat.name) + '</h2>' +
+          '<span class="g-count" data-gcount="' + g.cat.id + '">' + n + '/' + all.length + ' 외움</span>' +
+        '</div>' +
+        '<p class="group-desc">' + esc(g.cat.desc || '') +
+          (days.length ? ' · ' + days.map(function (d) { return d + '강'; }).join('·') : '') + '</p>' +
+        g.items.map(stepCardHTML).join('') +
+      '</section>';
+    }).join('');
+    listView.innerHTML = html;
+  }
+
   function renderList() {
     if (scope === 'word') { renderWordList(); updateGroupCounts(); return; }
+    if (scope === 'step') { renderStepList(); updateGroupCounts(); return; }
     if (!filtered().length) {
       listView.innerHTML = emptyHTML(cat === 'star' && !query ? '즐겨찾기한 문장이 아직 없어요.<br>카드 오른쪽 ☆ 를 눌러 담아두면 여기 모여요.' : '');
       updateGroupCounts();
@@ -652,6 +787,18 @@
       case 'play-reply':
         if (p) playReply(p, speed, actEl);
         break;
+      case 'play-ex':
+        if (p) playExample(p, speed, actEl);
+        break;
+      case 'set-day':
+        dayFilter = parseInt(actEl.getAttribute('data-day'), 10) || 0;
+        renderList();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        break;
+      case 'clear-day':
+        dayFilter = 0;
+        renderList();
+        break;
       case 'mem':
         toggleMem(id);
         break;
@@ -743,6 +890,7 @@
       qInput.value = '';
       wordAll = false;
       wordOpen = {};
+      dayFilter = 0;
       paintScope();
       renderCats();
       setMode(mode);

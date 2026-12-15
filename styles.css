@@ -147,7 +147,7 @@ body::before {
 /* ---------- scope switch (여행회화 / 기초 단어장) ---------- */
 .scopes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   margin: 7px 0 0;
   padding: 4px;
@@ -161,17 +161,19 @@ body::before {
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 800;
-  padding: 7px 6px;
-  min-height: 34px;
+  line-height: 1.25;
+  padding: 6px 3px;
+  min-height: 36px;
   border-radius: 10px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  white-space: nowrap;
+  gap: 3px;
+  white-space: normal;
+  text-align: center;
 }
 .scopes button .n {
   font-size: 10.5px;
@@ -866,6 +868,129 @@ main { padding-top: 12px; }
 .foot p { margin: 0 0 6px; }
 .foot-note { color: #55637A; }
 .foot .ghost { margin-top: 8px; font-size: 11.5px; }
+
+/* ---------- 독학 일본어 첫걸음 1~20강 ---------- */
+.badge.b-lesson {
+  color: #FFD27A;
+  background: rgba(255, 176, 32, .12);
+  border-color: rgba(255, 176, 32, .3);
+}
+.pcard .pat {
+  margin: 9px 0 2px;
+  font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: .01em;
+}
+.pcard .pko {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #9FB6CC;
+}
+.pcard .ja.sm { font-size: 18px; }
+
+.roadmap {
+  margin: 2px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(170deg, var(--card), var(--card-2));
+  overflow: hidden;
+}
+.roadmap > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 12px 13px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--txt);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.roadmap > summary::-webkit-details-marker { display: none; }
+.roadmap .rm-sum {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--dim);
+}
+.rmlist { border-top: 1px solid var(--line); }
+.rmrow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .04);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  padding: 9px 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.rmrow:last-child { border-bottom: 0; }
+.rmrow .d {
+  flex: none;
+  width: 52px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #FFD27A;
+  font-variant-numeric: tabular-nums;
+}
+.rmrow .t {
+  flex: 1;
+  font-size: 12px;
+  color: var(--txt);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rmrow .n {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--dim);
+}
+.rmrow.on { background: rgba(46, 230, 168, .1); }
+.rmrow:disabled { opacity: .45; cursor: default; }
+.rmnote {
+  margin: 0;
+  padding: 10px 13px 12px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--dim);
+  border-top: 1px solid var(--line);
+}
+.rmnote a { color: #7DE9F5; }
+
+.daybar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 2px 12px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(255, 176, 32, .1);
+  border: 1px solid rgba(255, 176, 32, .28);
+  font-size: 12px;
+  font-weight: 800;
+  color: #FFD27A;
+}
+.daybar button {
+  margin-left: auto;
+  border: 1px solid rgba(255, 176, 32, .35);
+  background: rgba(255, 255, 255, .05);
+  color: #FFD27A;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
 
 @media (min-width: 480px) {
   .ja { font-size: 26px; }
