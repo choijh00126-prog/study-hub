@@ -44,6 +44,37 @@
   }
   var ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.7c0-.9 1-1.4 1.7-.9l8.6 6.3c.6.4.6 1.4 0 1.8l-8.6 6.3c-.7.5-1.7 0-1.7-.9V5.7z"/></svg>';
 
+  /* 1~20강 핵심 표현 강조 — 문장 안에서 패턴 문자열만 <mark> 로 감싼다.
+     긴 문자열이 먼저 걸리게 길이 내림차순. 나머지는 한 글자씩 esc() 해서
+     마크업이 섞여도 그대로 텍스트로만 나간다. */
+  function hlTokens(list) {
+    if (!Array.isArray(list)) return null;
+    var arr = list.filter(function (t) { return typeof t === 'string' && t; });
+    if (!arr.length) return null;
+    arr.sort(function (a, b) { return b.length - a.length; });
+    return arr;
+  }
+  function hlText(text, tokens) {
+    var s = String(text == null ? '' : text);
+    if (!tokens) return esc(s);
+    var out = '', i = 0, n = s.length, j, hit, t;
+    while (i < n) {
+      hit = null;
+      for (j = 0; j < tokens.length; j++) {
+        t = tokens[j];
+        if (s.substr(i, t.length) === t) { hit = t; break; }
+      }
+      if (hit) {
+        out += '<mark class="hl-pattern">' + esc(hit) + '</mark>';
+        i += hit.length;
+      } else {
+        out += esc(s.charAt(i));
+        i += 1;
+      }
+    }
+    return out;
+  }
+
   /* ---------------- state ---------------- */
   var K = { mem: 'jph.mem.v1', star: 'jph.star.v1', speed: 'jph.speed.v1', scope: 'jph.scope.v1' };
   function lsGet(k, fb) { try { var v = localStorage.getItem(k); return v === null ? fb : JSON.parse(v); } catch (e) { return fb; } }
@@ -396,6 +427,7 @@
     var isMem = !!mem[p.id], isStar = !!stars[p.id];
     var stepNo = parseInt(String(p.cat).replace('s', ''), 10);
     var lesson = p.lesson + '강' + (p.page ? ' · ' + p.page : '');
+    var hl = hlTokens(p.hl), hlk = hlTokens(p.hlk);
     return '<article class="card pcard' + (isMem ? ' is-mem' : '') + '" data-id="' + p.id + '"' +
       ' style="--c:' + c.color + ';--c-10:' + tint(c.color, .1) + ';--c-30:' + tint(c.color, .3) +
       ';--c-45:' + tint(c.color, .45) + ';--c-60:' + tint(c.color, .6) + '">' +
@@ -406,27 +438,50 @@
         '<button type="button" class="icon-btn star' + (isStar ? ' on' : '') + '" data-act="star" aria-pressed="' + isStar + '" aria-label="즐겨찾기">' + (isStar ? '★' : '☆') + '</button>' +
         '<button type="button" class="mem-btn' + (isMem ? ' on' : '') + '" data-act="mem" aria-pressed="' + isMem + '">' + (isMem ? '외움 ✓' : '외웠어요') + '</button>' +
       '</div>' +
-      '<p class="pat" lang="ja">' + esc(p.form) + '</p>' +
-      '<p class="pko" lang="ko">' + esc(p.ko) + '</p>' +
+      coreHTML(p) +
       '<div class="ja-row">' +
-        '<p class="ja sm" lang="ja">' + esc(p.ja) + '</p>' +
+        '<p class="ja sm" lang="ja">' + hlText(p.ja, hl) + '</p>' +
         '<button type="button" class="play" data-act="play" aria-label="모범 문장 재생">' + ICON_PLAY + '</button>' +
       '</div>' +
-      '<p class="kana" lang="ja">' + esc(p.kana) + '</p>' +
+      '<p class="kana" lang="ja">' + hlText(p.kana, hl) + '</p>' +
       '<div class="pron-row">' +
-        '<span class="pron" lang="ko">' + esc(p.pron) + '</span>' +
+        '<span class="pron" lang="ko">' + hlText(p.pron, hlk) + '</span>' +
         '<button type="button" class="slow-btn" data-act="slow" aria-label="천천히 재생">🐢 천천히</button>' +
       '</div>' +
       '<div class="reply">' +
         '<div class="reply-top"><span class="reply-label">🍶 후쿠오카 예문</span>' +
-        '<span class="r-pron" lang="ko">' + esc(p.ex_pron || '') + '</span></div>' +
+        '<span class="r-pron" lang="ko">' + hlText(p.ex_pron || '', hlk) + '</span></div>' +
         '<p class="r-ko" lang="ko">' + esc(p.ex_ko || '') + '</p>' +
-        '<div class="r-ja-row"><p class="r-ja" lang="ja">' + esc(p.ex_ja) + '</p>' +
+        '<div class="r-ja-row"><p class="r-ja" lang="ja">' + hlText(p.ex_ja, hl) + '</p>' +
         '<button type="button" class="play small" data-act="play-ex" aria-label="예문 재생">' + ICON_PLAY + '</button></div>' +
-        '<p class="r-kana" lang="ja">' + esc(p.ex_kana || '') + '</p>' +
+        '<p class="r-kana" lang="ja">' + hlText(p.ex_kana || '', hl) + '</p>' +
       '</div>' +
       (p.tip ? '<p class="tip" lang="ko">💡 ' + esc(p.tip) + '</p>' : '') +
       '</article>';
+  }
+
+  /* 카드 상단의 핵심 표현 배지 — 문형 + 붙이는 규칙 + 뜻 */
+  function coreHTML(p) {
+    return '<div class="core">' +
+      '<div class="core-top"><span class="core-tag">핵심 표현</span>' +
+        '<span class="pat" lang="ja">' + esc(p.form) + '</span></div>' +
+      (p.rule ? '<p class="core-rule" lang="ko">' + esc(p.rule) + '</p>' : '') +
+      '<p class="pko" lang="ko">' + esc(p.ko) + '</p>' +
+      '</div>';
+  }
+
+  /* Step 헤더 아래 핵심 표현 칩 줄 */
+  function coreChipsHTML(list) {
+    var seen = {}, chips = [];
+    list.forEach(function (p) {
+      var f = String(p.form || '').trim();
+      if (!f || seen[f]) return;
+      seen[f] = 1;
+      chips.push('<span class="cchip" lang="ja">' + esc(f) + '</span>');
+    });
+    if (!chips.length) return '';
+    return '<div class="core-chips" aria-label="이 Step 핵심 표현">' +
+      '<span class="cc-lead">핵심</span>' + chips.join('') + '</div>';
   }
 
   function renderStepList() {
@@ -456,6 +511,7 @@
         '</div>' +
         '<p class="group-desc">' + esc(g.cat.desc || '') +
           (days.length ? ' · ' + days.map(function (d) { return d + '강'; }).join('·') : '') + '</p>' +
+        coreChipsHTML(all) +
         g.items.map(stepCardHTML).join('') +
       '</section>';
     }).join('');
@@ -561,10 +617,11 @@
   }
 
   function flashBackHTML(p) {
+    var hl = hlTokens(p.hl), hlk = hlTokens(p.hlk);
     return '<div class="fc-back">' +
-      '<p class="ja" lang="ja">' + esc(p.ja) + '</p>' +
-      (p.kana && p.kana !== p.ja ? '<p class="kana" lang="ja">' + esc(p.kana) + '</p>' : '') +
-      '<div class="pron-row"><span class="pron" lang="ko">' + esc(p.pron) + '</span></div>' +
+      '<p class="ja" lang="ja">' + hlText(p.ja, hl) + '</p>' +
+      (p.kana && p.kana !== p.ja ? '<p class="kana" lang="ja">' + hlText(p.kana, hl) + '</p>' : '') +
+      '<div class="pron-row"><span class="pron" lang="ko">' + hlText(p.pron, hlk) + '</span></div>' +
       (p.reply_ja ? '<div class="reply"><div class="reply-top"><span class="reply-label">↩ 이렇게 답해요</span>' +
         '<span class="r-pron" lang="ko">' + esc(p.reply_pron || '') + '</span></div>' +
         '<p class="r-ja" lang="ja">' + esc(p.reply_ja) + '</p><p class="r-kana" lang="ja">' + esc(p.reply_kana || '') + '</p></div>' : '') +
@@ -670,11 +727,12 @@
     html += '</div>';
 
     if (quiz.answered) {
+      var qhl = hlTokens(p.hl), qhlk = hlTokens(p.hlk);
       html += '<div class="q-result ' + (quiz.lastOk ? 'ok' : 'no') + '">' +
         '<div class="qr-head">' + (quiz.lastOk ? '✓ 정답!' : '✗ 아쉬워요') + '</div>' +
-        '<p class="ja" lang="ja">' + esc(p.ja) + '</p>' +
-        '<p class="kana" lang="ja">' + esc(p.kana) + '</p>' +
-        '<div class="pron-row"><span class="pron" lang="ko">' + esc(p.pron) + '</span>' +
+        '<p class="ja" lang="ja">' + hlText(p.ja, qhl) + '</p>' +
+        '<p class="kana" lang="ja">' + hlText(p.kana, qhl) + '</p>' +
+        '<div class="pron-row"><span class="pron" lang="ko">' + hlText(p.pron, qhlk) + '</span>' +
         '<button type="button" class="slow-btn" data-act="q-slow">🐢 천천히</button></div>' +
         (p.reply_ja ? '<p class="tip" lang="ko">↩ 답: ' + esc(p.reply_ja) + ' (' + esc(p.reply_pron || '') + ')</p>' : '') +
         (p.tip ? '<p class="tip" lang="ko">💡 ' + esc(p.tip) + '</p>' : '') +
