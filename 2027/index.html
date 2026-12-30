@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>2027 라이프 보드</title>
+<style>
+/*
+  2027 Life Board — single-file RPG-style goal dashboard: quarterly raids, tiered quests
+  (미니언 → 중간보스 → 최종 보스), live XP/LV bar, daily check-ins, diary, ledger.
+  All entered data stays in this browser's localStorage only.
+*/
+
+:root {
+  --bg: #F2F4F8;
+  --surface: #FFFFFF;
+  --surface-2: #E8ECF3;
+  --border: rgba(15, 23, 42, 0.08);
+  --text: #111827;
+  --text-2: #4B5563;
+  --text-3: #6B7280;
+  --accent: #2563EB;
+  --accent-soft: rgba(37, 99, 235, 0.11);
+  --green: #059669;
+  --green-soft: rgba(5, 150, 105, 0.12);
+  --amber: #D97706;
+  --amber-soft: rgba(217, 119, 6, 0.14);
+  --red: #DC2626;
+  --red-soft: rgba(220, 38, 38, 0.12);
+  --purple: #7C3AED;
+  --purple-soft: rgba(124, 58, 237, 0.12);
+  --shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+  --r-lg: 20px;
+  --r-md: 14px;
+  --r-sm: 10px;
+  --font-ui: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-num: "Barlow Condensed", "Pretendard", sans-serif;
+  --font-mono: "JetBrains Mono", "Pretendard", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0D1117;
+    --surface: #161C26;
+    --surface-2: #1F2734;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #F3F4F6;
+    --text-2: #B0B8C5;
+    --text-3: #838E9F;
+    --accent: #60A5FA;
+    --accent-soft: rgba(96, 165, 250, 0.15);
+    --green: #34D399;
+    --green-soft: rgba(52, 211, 153, 0.15);
+    --amber: #FBBF24;
+    --amber-soft: rgba(251, 191, 36, 0.16);
+    --red: #F87171;
+    --red-soft: rgba(248, 113, 113, 0.16);
+    --purple: #A78BFA;
+    --purple-soft: rgba(167, 139, 250, 0.16);
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  line-height: 1.45;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100vh;
+  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+}
+
+.wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 16px 16px 24px;
+}
+
+/* Hero Card */
+.hero {
+  background: radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.35), transparent 55%),
+              linear-gradient(135deg, #0F172A 0%, #1E293B 60%, #172554 100%);
+  background-position: center;
+  background-size: cover;
+  color: #FFFFFF;
+  border-radius: var(--r-lg);
+  padding: 18px 18px 16px;
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.hero-sub {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.hero-dday {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  white-space: nowrap;
+}
+
+/* XP Bar */
+.xp-wrap {
+  margin-top: 13px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 12px;
+  padding: 9px 11px;
+}
+
+.xp-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.xp-lv {
+  font-family: var(--font-num);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #FDE68A;
+}
+
+.xp-val {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.xp-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.xp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38BDF8, #34D399, #FBBF24);
+  transition: width .3s cubic-bezier(.22,1,.36,1);
+}
+
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.hstat {
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 12px;
+  padding: 9px 10px;
+}
+
+.hstat-label {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.hstat-val {
+  margin-top: 1px;
+  font-family: var(--font-num);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Panels */
+.panel { display: none; }
+.panel.active { display: block; animation: fadeIn .18s ease-out; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 2px 10px;
+  gap: 8px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.section-meta {
+  font-size: 12px;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+}
+
+/* Legend */
+.tier-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 999px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.tbadge.minion { background: var(--surface-2); color: var(--text-2); }
+.tbadge.mid    { background: var(--amber-soft); color: var(--amber); }
+.tbadge.boss   { background: var(--red-soft); color: var(--red); }
+
+/* Grids */
+.grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 720px) {
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quarter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 14px 14px 12px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+
+/* Quarter Cards */
+.quarter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.qcard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+
+.qcard.cleared {
+  border-color: var(--green);
+  background: linear-gradient(180deg, var(--green-soft), var(--surface) 45%);
+}
+
+.q-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.q-badge {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.q-title {
+  font-size: 15px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.q-edit-btn {
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  min-height: 32px;
+}
+
+/* Chapter cards (accordion) */
+.ch-head {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  display: block;
+  font-family: var(--font-ui);
+}
+
+.gcard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.gcard-name {
+  font-size: 15.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gcard-pct {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.ch-boss-state {
+  font-size: 12px;
+  color: var(--text-3);
+  margin-top: -2px;
+  margin-bottom: 9px;
+}
+
+.ch-body {
+  margin-top: 6px;
+}
+
+.ch-card.collapsed .ch-body { display: none; }
+
+.prog {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.prog > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width .25s cubic-bezier(.22,1,.36,1);
+}
+
+.check-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 9px 6px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  color: var(--text);
+  font-family: var(--font-ui);
+  cursor: pointer;
+  border-radius: 10px;
+  transition: background .12s, transform .08s;
+}
+
+.check-row:active {
+  background: var(--surface-2);
+  transform: scale(0.99);
+}
+
+.check-row.tier-mid {
+  background: linear-gradient(90deg, var(--amber-soft), transparent 70%);
+  margin: 3px 0;
+}
+
+.check-row.tier-boss {
+  background: linear-gradient(90deg, var(--red-soft), transparent 75%);
+  margin: 4px 0 0;
+  border: 1px dashed rgba(220, 38, 38, 0.25);
+}
+
+.check-row.done.tier-mid,
+.check-row.done.tier-boss {
+  background: var(--green-soft);
+  border-color: transparent;
+}
+
+.chk {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 2px solid var(--text-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s, border-color .15s, transform .14s;
+}
+
+.check-row.tier-mid .chk { border-color: var(--amber); }
+.check-row.tier-boss .chk { border-color: var(--red); border-radius: 999px; }
+
+.check-row.done .chk {
+  background: var(--green);
+  border-color: var(--green);
+  transform: scale(1.06);
+}
+
+.chk svg {
+  width: 15px;
+  height: 15px;
+  stroke: #FFFFFF;
+  stroke-width: 3;
+  fill: none;
+  opacity: 0;
+  transition: opacity .12s;
+}
+
+.check-row.done .chk svg { opacity: 1; }
+
+.check-text { flex: 1; min-width: 0; }
+
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.check-main {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.check-sub {
+  font-size: 11.5px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+.xp-chip {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.check-row.done .check-main {
+  text-decoration: line-through;
+  color: var(--text-3);
+}
+
+.check-row.done .xp-chip { color: var(--green); }
+
+.mini-del {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  padding: 6px 8px;
+  font-size: 14px;
+  cursor: pointer;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 8px;
+}
+
+.mini-del:active { background: var(--red-soft); color: var(--red); }
+
+/* Forms & Buttons */
+.inline-form { display: flex; flex-direction: column; gap: 9px; }
+
+.row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+input, select, textarea {
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  padding: 10px 12px;
+  outline: none;
+}
+
+textarea { min-height: 120px; resize: vertical; line-height: 1.55; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+.btn {
+  min-height: 46px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: #FFFFFF;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: transform .08s, opacity .15s;
+}
+.btn:active { transform: scale(0.98); opacity: 0.92; }
+.btn-ghost { background: var(--surface-2); color: var(--text); }
+.btn-sm { min-height: 38px; padding: 8px 12px; font-size: 13px; }
+
+/* Daily */
+.date-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.day-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  border-radius: 12px;
+  min-height: 58px;
+  padding: 6px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  font-family: var(--font-ui);
+}
+
+.day-pill .dow { font-size: 11px; color: var(--text-3); }
+.day-pill .dnum { font-family: var(--font-num); font-size: 20px; font-weight: 700; line-height: 1; }
+.day-pill .dot { width: 6px; height: 6px; border-radius: 999px; background: transparent; margin-top: 2px; }
+.day-pill.has-done .dot { background: var(--green); }
+.day-pill.active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+.day-pill.active .dow { color: rgba(255,255,255,0.8); }
+.day-pill.active .dot { background: #FFFFFF; }
+
+.daily-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.streak-chip {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--amber);
+  background: var(--amber-soft);
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+}
+
+/* Diary */
+.mood-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mood-btn {
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 2px;
+}
+
+.mood-btn .em { font-size: 18px; line-height: 1; }
+.mood-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+.diary-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 11px 4px;
+  text-align: left;
+  color: var(--text);
+  font-family: var(--font-ui);
+  cursor: pointer;
+  display: block;
+}
+.diary-item + .diary-item { border-top: 1px solid var(--border); }
+.diary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  margin-bottom: 3px;
+}
+.diary-preview {
+  font-size: 13.5px;
+  color: var(--text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
+}
+
+/* Ledger */
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.month-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.month-label { font-family: var(--font-num); font-size: 26px; font-weight: 700; letter-spacing: 0.01em; }
+
+.ledger-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.lsum {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 12px 10px;
+  min-width: 0;
+}
+
+.lsum-lbl { font-size: 11px; color: var(--text-3); }
+.lsum-val {
+  margin-top: 3px;
+  font-family: var(--font-num);
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lsum.inc .lsum-val { color: var(--green); }
+.lsum.exp .lsum-val { color: var(--red); }
+.lsum.net .lsum-val { color: var(--accent); }
+
+.seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--surface-2);
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.seg button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.seg button.active.exp { background: var(--red); color: #FFFFFF; }
+.seg button.active.inc { background: var(--green); color: #FFFFFF; }
+
+.bar-row { margin-bottom: 9px; }
+.bar-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.bar-track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+
+.tx-row { display: flex; align-items: center; gap: 10px; padding: 10px 4px; min-height: 52px; }
+.tx-row + .tx-row { border-top: 1px solid var(--border); }
+.tx-main { flex: 1; min-width: 0; }
+.tx-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tx-meta { font-size: 12px; color: var(--text-3); margin-top: 1px; }
+.tx-amt { font-family: var(--font-num); font-size: 18px; font-weight: 700; white-space: nowrap; }
+.tx-amt.exp { color: var(--red); }
+.tx-amt.inc { color: var(--green); }
+
+.empty-note { font-size: 13px; color: var(--text-3); text-align: center; padding: 18px 8px; }
+
+.notice-box {
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+  padding: 12px 13px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  line-height: 1.5;
+  margin-top: 12px;
+}
+
+/* Modal */
+.sheet-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.52);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 60;
+  padding: 16px;
+}
+.sheet-bg.open { display: flex; }
+
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+}
+.sheet h3 { margin: 0 0 12px; font-size: 16px; }
+.sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+
+/* Bottom Nav */
+.nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+}
+
+.nav-inner {
+  max-width: 600px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.nav-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  border-radius: 14px;
+  min-height: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nav-btn svg { width: 20px; height: 20px; }
+.nav-btn.active { background: var(--accent-soft); color: var(--accent); }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%) translateY(10px);
+  background: #111827;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 18px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s, transform .18s;
+  z-index: 80;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>2027 라이프 보드</h1>
+        <p class="hero-sub">미니언 → 중간보스 → 최종 보스</p>
+      </div>
+      <div class="hero-dday" id="heroDateBadge">2027 READY</div>
+    </div>
+
+    <div class="xp-wrap">
+      <div class="xp-top">
+        <span class="xp-lv" id="heroLv">LV.1</span>
+        <span class="xp-val" id="heroXp">0 / 100 XP</span>
+      </div>
+      <div class="xp-track"><div class="xp-fill" id="heroXpFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="hero-stats">
+      <div class="hstat">
+        <div class="hstat-label">보스·미션</div>
+        <div class="hstat-val" id="statGoalPct">0%</div>
+      </div>
+      <div class="hstat">
+        <div class="hstat-label">오늘 루틴</div>
+        <div class="hstat-val" id="statToday">0/7</div>
+      </div>
+      <div class="hstat">
+        <div class="hstat-label" id="statNetLabel">이달 잔액</div>
+        <div class="hstat-val" id="statNet">0원</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- TAB 1: GOALS / RAID -->
+  <section class="panel active" id="panel-goals">
+    <div class="section-head">
+      <h2 class="section-title">분기별 빅 퀘스트 레이드</h2>
+      <span class="section-meta" id="qDoneCount">0/4</span>
+    </div>
+    <div class="quarter-grid" id="quarterGrid"></div>
+
+    <div class="section-head">
+      <h2 class="section-title">챕터별 목표 (단계별 공략)</h2>
+      <span class="section-meta" id="goalCountMeta">0/0 처치</span>
+    </div>
+    <div class="tier-legend">
+      <span class="tbadge minion">미니언 · 소목표 (+15~25 XP)</span>
+      <span class="tbadge mid">중간보스 (+40~80 XP)</span>
+      <span class="tbadge boss">최종 보스 (+100~120 XP)</span>
+    </div>
+    <div class="grid-2" id="goalsGrid"></div>
+
+    <div class="card" style="margin-top:12px;">
+      <div class="section-title" style="margin-bottom:10px;">미니언 / 보스 직접 추가</div>
+      <div class="inline-form">
+        <div class="row-2">
+          <select id="newGoalCat">
+            <option value="body">챕터1 · 몸/건강</option>
+            <option value="career">챕터2 · 커리어/자격</option>
+            <option value="lang">챕터3 · 언어</option>
+            <option value="hobby">챕터4 · 취미/AI창작</option>
+            <option value="money">챕터5 · 돈/자산</option>
+          </select>
+          <select id="newGoalTier">
+            <option value="minion">미니언 (+20 XP)</option>
+            <option value="mid">중간보스 (+50 XP)</option>
+            <option value="boss">최종 보스 (+100 XP)</option>
+          </select>
+        </div>
+        <input id="newGoalTitle" type="text" placeholder="추가할 목표 제목을 입력하세요">
+        <input id="newGoalNote" type="text" placeholder="메모 (선택, 예: 6월까지)">
+        <button class="btn" id="btnAddGoal" type="button">퀘스트 추가하기</button>
+      </div>
+    </div>
+
+    <div class="row-2" style="margin-top:10px;">
+      <a class="btn btn-ghost btn-sm" id="btnExportJson" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">백업 저장 (.json)</a>
+      <label class="btn btn-ghost btn-sm" style="display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0;">
+        백업 불러오기
+        <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;">
+      </label>
+    </div>
+  </section>
+
+  <!-- TAB 2: DAILY -->
+  <section class="panel" id="panel-daily">
+    <div class="section-head">
+      <h2 class="section-title" id="dailyDateHeading">오늘 루틴</h2>
+      <span class="streak-chip" id="streakChip">연속 0일</span>
+    </div>
+    <div class="date-strip" id="dateStrip"></div>
+
+    <div class="card">
+      <div class="daily-summary">
+        <div style="font-size:14px; font-weight:700;" id="dailyRatioText">0 / 7 완료</div>
+        <div class="section-meta" id="dailyPctText">0% · +5 XP/개</div>
+      </div>
+      <div class="prog"><i id="dailyProgFill" style="width:0%"></i></div>
+      <div id="dailyList"></div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <div class="section-title" style="margin-bottom:10px;">하루 루틴 추가</div>
+      <div class="inline-form">
+        <input id="newDailyTitle" type="text" placeholder="예: 물 2L 마시기 / 스트레칭 10분">
+        <button class="btn btn-ghost" id="btnAddDaily" type="button">루틴 목록에 추가</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: DIARY -->
+  <section class="panel" id="panel-diary">
+    <div class="section-head">
+      <h2 class="section-title">하루 일기 · 회고</h2>
+      <span class="section-meta" id="diaryCountMeta">0일 기록</span>
+    </div>
+
+    <div class="card">
+      <div class="inline-form">
+        <div class="row-2" style="grid-template-columns: 1fr auto;">
+          <input id="diaryDate" type="date">
+          <button class="btn btn-ghost btn-sm" id="btnDiaryToday" type="button">오늘</button>
+        </div>
+        <div class="mood-row" id="moodRow">
+          <button type="button" class="mood-btn" data-mood="🔥"><span class="em">🔥</span><span>최고</span></button>
+          <button type="button" class="mood-btn" data-mood="😊"><span class="em">😊</span><span>좋음</span></button>
+          <button type="button" class="mood-btn" data-mood="😐"><span class="em">😐</span><span>무난</span></button>
+          <button type="button" class="mood-btn" data-mood="😮‍💨"><span class="em">😮‍💨</span><span>피곤</span></button>
+          <button type="button" class="mood-btn" data-mood="🌧️"><span class="em">🌧️</span><span>힘듦</span></button>
+        </div>
+        <input id="diaryGood" type="text" placeholder="오늘 잘한 것 한 줄 (예: 미니언 2개 처치!)">
+        <textarea id="diaryBody" placeholder="오늘 하루 어땠는지, 내일 잡을 미니언이나 생각난 걸 편하게 적어 보세요."></textarea>
+        <div class="row-2">
+          <button class="btn btn-ghost" id="btnDiaryDel" type="button">이 날 삭제</button>
+          <button class="btn" id="btnDiarySave" type="button">일기 저장 (+10 XP)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <div class="section-title" style="margin-bottom:6px;">지난 일기</div>
+      <div id="diaryList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: LEDGER -->
+  <section class="panel" id="panel-ledger">
+    <div class="month-nav">
+      <button class="month-btn" id="prevMonth" type="button" aria-label="이전 달">‹</button>
+      <div class="month-label" id="monthLabel">2027.01</div>
+      <button class="month-btn" id="nextMonth" type="button" aria-label="다음 달">›</button>
+    </div>
+
+    <div class="ledger-summary">
+      <div class="lsum inc">
+        <div class="lsum-lbl">총 수입</div>
+        <div class="lsum-val" id="sumIncome">0원</div>
+      </div>
+      <div class="lsum exp">
+        <div class="lsum-lbl">총 지출</div>
+        <div class="lsum-val" id="sumExpense">0원</div>
+      </div>
+      <div class="lsum net">
+        <div class="lsum-lbl">순수익</div>
+        <div class="lsum-val" id="sumNet">0원</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:10px;">빠른 내역 기록</div>
+        <div class="inline-form">
+          <div class="seg">
+            <button type="button" id="typeExp" class="active exp">지출</button>
+            <button type="button" id="typeInc">수입</button>
+          </div>
+          <div class="row-2">
+            <input id="txAmount" type="number" inputmode="numeric" placeholder="금액 (원)">
+            <select id="txCat"></select>
+          </div>
+          <div class="row-2">
+            <input id="txDate" type="date">
+            <input id="txMemo" type="text" placeholder="메모 (예: 국밥, 월급)">
+          </div>
+          <button class="btn" id="btnAddTx" type="button">가계부에 저장</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-bottom:10px;">지출 카테고리 비율</div>
+        <div id="catBars"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <div class="section-head" style="margin:0 0 8px;">
+        <h3 class="section-title">이달 내역</h3>
+        <span class="section-meta" id="txCount">0건</span>
+      </div>
+      <div id="txList"></div>
+    </div>
+
+    <div class="notice-box">
+      <strong>저장 방식 안내:</strong> 이 페이지에 입력한 목표·체크·일기·가계부 내용은
+      <strong>이 브라우저의 localStorage에만</strong> 저장돼요. 서버나 GitHub로는 전송되지 않아요.
+      기기를 바꾸거나 브라우저 데이터를 지우기 전에는 <strong>백업 저장 (.json)</strong>으로 파일을 받아 두고,
+      새 기기에서 <strong>백업 불러오기</strong>로 그대로 옮길 수 있어요.
+    </div>
+  </section>
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="nav">
+  <div class="nav-inner">
+    <button class="nav-btn active" type="button" data-tab="goals">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+      <span>목표</span>
+    </button>
+    <button class="nav-btn" type="button" data-tab="daily">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.3 2.4 2.4 4.8-5"/></svg>
+      <span>데일리</span>
+    </button>
+    <button class="nav-btn" type="button" data-tab="diary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>일기</span>
+    </button>
+    <button class="nav-btn" type="button" data-tab="ledger">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14" r="1"/></svg>
+      <span>가계부</span>
+    </button>
+  </div>
+</nav>
+
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet">
+    <h3 id="sheetTitle">분기 퀘스트 수정</h3>
+    <input id="sheetInput" type="text" placeholder="목표를 입력해 주세요">
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" id="sheetCancel" type="button">취소</button>
+      <button class="btn" id="sheetSave" type="button">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const CATS = [
+    { key: "body",   label: "챕터 1 · 몸 · 건강",      color: "#059669" },
+    { key: "career", label: "챕터 2 · 커리어 · 자격",  color: "#2563EB" },
+    { key: "lang",   label: "챕터 3 · 언어",           color: "#7C3AED" },
+    { key: "hobby",  label: "챕터 4 · 취미 · AI창작",  color: "#D97706" },
+    { key: "money",  label: "챕터 5 · 돈 · 자산",      color: "#0891B2" }
+  ];
+
+  // Tiers: minion (소목표) -> mid (중간보스) -> boss (최종 보스)
+  const DEFAULT_GOALS = [
+    // Chapter 1: Body
+    { id: "g_body_m1",     cat: "body",   tier: "minion", xp: 15, title: "체중계·식단 첫 주 기록",          note: "시작이 반!" },
+    { id: "g_body_m2",     cat: "body",   tier: "minion", xp: 15, title: "수면·물·단백질 7일 연속 챙기기",  note: "교대근무 회복 기본기" },
+    { id: "g_body_sh",     cat: "body",   tier: "minion", xp: 15, title: "어깨 컨디션 관리 · 무리 없이 운동", note: "통증 생기면 바로 쉬기" },
+    { id: "g_body_rest",   cat: "body",   tier: "minion", xp: 20, title: "수면·컨디션 루틴 2주 유지",       note: "교대근무 회복 챙기기" },
+    { id: "g_body_mid1",   cat: "body",   tier: "mid",    xp: 40, title: "81kg대 돌파",                     note: "1차 중간 감량" },
+    { id: "g_body_79",     cat: "body",   tier: "mid",    xp: 60, title: "79kg대 최초 진입 (앞자리 7!)",    note: "1차 감량 핵심 고개" },
+    { id: "g_body_75",     cat: "body",   tier: "boss",   xp: 120, title: "75~78kg 안정권 1달 유지",        note: "챕터 1 최종 보스" },
+
+    // Chapter 2: Career
+    { id: "g_car_elig",    cat: "career", tier: "minion", xp: 15, title: "응시자격·서류·회차 확정",         note: "응시 일정·자격 체크" },
+    { id: "g_car_m1",      cat: "career", tier: "minion", xp: 20, title: "필기 기출 1회독 완주",            note: "CBT 60문항 익숙해지기" },
+    { id: "g_car_m2",      cat: "career", tier: "minion", xp: 25, title: "필기 모의고사 70점 이상 3회",     note: "과락 없음!" },
+    { id: "g_car_writ",    cat: "career", tier: "mid",    xp: 60, title: "위험물기능장 필기 합격",          note: "합격 후 2년 면제" },
+    { id: "g_car_m3",      cat: "career", tier: "minion", xp: 20, title: "실기 법령·화학반응식 노트 1회독", note: "핵심 숫자 암기" },
+    { id: "g_car_m4",      cat: "career", tier: "minion", xp: 25, title: "실기 과년도 5년치 2회독",         note: "필답형 2시간 대비" },
+    { id: "g_car_prac",    cat: "career", tier: "boss",   xp: 120, title: "위험물기능장 실기 최종 합격",    note: "챕터 2 최종 보스" },
+
+    // Chapter 3: Language
+    { id: "g_lang_m1",     cat: "lang",   tier: "minion", xp: 15, title: "오픽 빈출 주제 10개 초안",        note: "쉬운 말로 30초씩" },
+    { id: "g_lang_m2",     cat: "lang",   tier: "minion", xp: 20, title: "영어 채팅·말하기 주 3회 1달",     note: "입에 붙이기" },
+    { id: "g_lang_m3",     cat: "lang",   tier: "minion", xp: 25, title: "오픽 모의 테스트 3회 완주",        note: "실전 감각 체크" },
+    { id: "g_lang_opic",   cat: "lang",   tier: "mid",    xp: 80, title: "영어 오픽(OPIc) IH 취득",         note: "상반기 중간보스!" },
+    { id: "g_lang_m4",     cat: "lang",   tier: "minion", xp: 20, title: "JLPT N2 단어장 1회독",            note: "하반기 집중 추천" },
+    { id: "g_lang_m5",     cat: "lang",   tier: "minion", xp: 25, title: "N2 듣기·독해 기출 3회분",         note: "시간 배분 연습" },
+    { id: "g_lang_jlpt",   cat: "lang",   tier: "boss",   xp: 120, title: "일본어 JLPT N2 최종 합격",       note: "12월 시험 피날레" },
+
+    // Chapter 4: Hobby & AI
+    { id: "g_hob_m1",      cat: "hobby",  tier: "minion", xp: 15, title: "기타 기본 코드 4개 전환 연습",    note: "C · G · Am · F" },
+    { id: "g_hob_m2",      cat: "hobby",  tier: "minion", xp: 25, title: "도전 곡 1절 완주",                note: "하루 10분 루틴" },
+    { id: "g_hob_guitar",  cat: "hobby",  tier: "mid",    xp: 60, title: "기타로 1곡 전체 처음→끝 완주",    note: "순수 재미!" },
+    { id: "g_hob_m3",      cat: "hobby",  tier: "minion", xp: 20, title: "EOS R10 월별 베스트 20장 선별",   note: "일본·자전거·일상" },
+    { id: "g_hob_book",    cat: "hobby",  tier: "mid",    xp: 60, title: "연말 포토북 편집 & 인쇄 주문",    note: "실물 책 1권 소장" },
+    { id: "g_hob_m4",      cat: "hobby",  tier: "minion", xp: 15, title: "AI로 내 앱·웹 아이디어 기획",     note: "문제 1개 → 도구 1개" },
+    { id: "g_hob_ai",      cat: "hobby",  tier: "boss",   xp: 100, title: "AI 공부 & 나만의 앱/웹 실사용",  note: "챕터 4 최종 보스" },
+
+    // Chapter 5: Money
+    { id: "g_mon_sub",     cat: "money",  tier: "minion", xp: 15, title: "안 쓰는 고정비 · 구독 정리",      note: "새는 고정비 컷" },
+    { id: "g_mon_tax",     cat: "money",  tier: "minion", xp: 20, title: "연말정산 · 절세 공제 챙기기",     note: "1월 간소화 오픈" },
+    { id: "g_mon_m1",      cat: "money",  tier: "minion", xp: 25, title: "가계부 30일 빠짐없이 기록",       note: "불필요한 소비 컷" },
+    { id: "g_mon_save",    cat: "money",  tier: "mid",    xp: 50, title: "목표 저축·순자산 50% 달성",       note: "중간 체크포인트" },
+    { id: "g_mon_boss",    cat: "money",  tier: "boss",   xp: 120, title: "2027년 목표 자산 달성",          note: "챕터 5 최종 보스" }
+  ];
+
+  // Quarter raids with their own mini-stages!
+  const QUARTERS = [
+    {
+      key: "q1", label: "Q1 · 1~3월", title: "일본어 공부 → 일본 가서 프리토킹",
+      stages: [
+        { id: "q1_m1", tier: "minion", xp: 15, title: "인사·주문·감정 필수 회화 50문장" },
+        { id: "q1_m2", tier: "minion", xp: 20, title: "일본인 친구와 채팅·음성 10회" },
+        { id: "q1_mid", tier: "mid",   xp: 50, title: "현지에서 10분 이상 자유 대화 성공" },
+        { id: "q1_boss", tier: "boss", xp: 100, title: "일본 프리토킹 클리어 (+R10 사진!)" }
+      ]
+    },
+    {
+      key: "q2", label: "Q2 · 4~6월", title: "직접 정하기 (수정 가능)",
+      stages: [
+        { id: "q2_m1", tier: "minion", xp: 15, title: "Q2 첫 단계 준비 끝내기" },
+        { id: "q2_mid", tier: "mid",   xp: 45, title: "Q2 중간 체크포인트 돌파" },
+        { id: "q2_boss", tier: "boss", xp: 90, title: "Q2 빅 퀘스트 완수" }
+      ]
+    },
+    {
+      key: "q3", label: "Q3 · 7~9월", title: "자전거 전국일주 완주",
+      stages: [
+        { id: "q3_m1", tier: "minion", xp: 15, title: "자전거·헬멧·정비 장비 세팅" },
+        { id: "q3_m2", tier: "minion", xp: 25, title: "첫 50km 라이딩 적응 완료" },
+        { id: "q3_mid", tier: "mid",   xp: 60, title: "100km 당일 장거리 리허설 완주" },
+        { id: "q3_boss", tier: "boss", xp: 120, title: "자전거 전국일주 최종 완주!" }
+      ]
+    },
+    {
+      key: "q4", label: "Q4 · 10~12월", title: "연말 포토북 인쇄로 피날레",
+      stages: [
+        { id: "q4_m1", tier: "minion", xp: 15, title: "올해 베스트 사진 60장 최종 선별" },
+        { id: "q4_mid", tier: "mid",   xp: 45, title: "포토북 편집 완료 & 제작 주문" },
+        { id: "q4_boss", tier: "boss", xp: 90, title: "실물 포토북 수령 & 2027년 결산" }
+      ]
+    }
+  ];
+
+  const DEFAULT_DAILY = [
+    { id: "d_diet",   title: "식단 조절 & 물 충분히 마시기" },
+    { id: "d_work",   title: "운동 / 스트레칭 (무리 없이)" },
+    { id: "d_en",     title: "영어 15분 (채팅·말하기)" },
+    { id: "d_jp",     title: "일본어 15분 (프리토킹·단어)" },
+    { id: "d_guitar", title: "기타 10분 잡기" },
+    { id: "d_ai",     title: "AI 공부 / 만들기 10분" },
+    { id: "d_money",  title: "오늘 지출 가계부에 적기" }
+  ];
+
+  const EXP_CATS = ["식비", "카페·간식", "교통·차", "쇼핑·패션", "취미·레고", "운동·건강", "고정비·구독", "여행·놀이", "기타"];
+  const INC_CATS = ["월급", "수당·성과급", "투자·배당", "부수입", "기타"];
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function isoDate(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function ymKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
+  function fmtWon(n) { return (n < 0 ? "-" : "") + Math.abs(Math.round(n)).toLocaleString("ko-KR") + "원"; }
+  function fmtCompactWon(n) {
+    const sign = n < 0 ? "-" : "";
+    const abs = Math.abs(Math.round(n));
+    if (abs >= 10000000) return sign + (abs / 10000).toFixed(0) + "만";
+    if (abs >= 100000) return sign + (abs / 10000).toFixed(1).replace(/\.0$/, "") + "만";
+    return sign + abs.toLocaleString("ko-KR") + "원";
+  }
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 1700);
+  }
+  function safeJson(raw, fb) { try { return raw ? JSON.parse(raw) : fb; } catch { return fb; } }
+  function escHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+  function allKeys(prefix) {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(prefix)) out.push(k);
+    }
+    return out;
+  }
+  function tierLabel(t) {
+    if (t === "boss") return "최종 보스";
+    if (t === "mid") return "중간보스";
+    return "미니언";
+  }
+  function tierXpDefault(t) {
+    if (t === "boss") return 100;
+    if (t === "mid") return 50;
+    return 20;
+  }
+
+  const todayObj = new Date();
+  const todayStr = isoDate(todayObj);
+  let activeTab = sessionStorage.getItem("lb_tab") || "goals";
+  let selectedDate = sessionStorage.getItem("lb_date") || todayStr;
+  let diaryDate = sessionStorage.getItem("lb_ddate") || todayStr;
+  let diaryMood = "😊";
+  let viewYM = sessionStorage.getItem("lb_ym") || ymKey(todayObj);
+  let txType = "exp";
+  let editQKey = null;
+  const openChapters = new Set(safeJson(sessionStorage.getItem("lb_opench"), ["body", "career", "lang", "hobby", "money"]));
+
+  function getGoals() {
+    const custom = allKeys("custom_goal:").map(k => safeJson(localStorage.getItem(k), null)).filter(Boolean).map(g => ({
+      ...g, tier: g.tier || "minion", xp: g.xp || tierXpDefault(g.tier || "minion")
+    }));
+    const hidden = new Set(allKeys("hide_goal:").filter(k => localStorage.getItem(k) === "1").map(k => k.slice("hide_goal:".length)));
+    return DEFAULT_GOALS.filter(g => !hidden.has(g.id)).concat(custom.filter(g => !hidden.has(g.id)));
+  }
+  function isDone(id) { return localStorage.getItem("goal_done:" + id) === "1"; }
+  function getDailyItems() {
+    const custom = allKeys("custom_daily:").map(k => safeJson(localStorage.getItem(k), null)).filter(Boolean);
+    return DEFAULT_DAILY.concat(custom);
+  }
+  function isDailyDone(ds, id) { return localStorage.getItem("daily:" + ds + ":" + id) === "1"; }
+  function getTxs() { return allKeys("tx:").map(k => safeJson(localStorage.getItem(k), null)).filter(t => t && t.id && t.date); }
+  function getDiaries() {
+    return allKeys("diary:")
+      .map(k => ({ key: k, date: k.slice("diary:".length), ...(safeJson(localStorage.getItem(k), {}) || {}) }))
+      .filter(d => d.body || d.good || d.mood)
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+  function getQuarterTitle(q) { return localStorage.getItem("q_title:" + q.key) || q.title; }
+
+  // Total XP & Level calculation
+  function calcXp() {
+    let xp = 0;
+    const goals = getGoals();
+    goals.forEach(g => { if (isDone(g.id)) xp += (Number(g.xp) || 20); });
+    QUARTERS.forEach(q => q.stages.forEach(s => { if (isDone(s.id)) xp += (Number(s.xp) || 20); }));
+    allKeys("daily:").forEach(k => { if (localStorage.getItem(k) === "1") xp += 5; });
+    xp += getDiaries().length * 10;
+    return xp;
+  }
+
+  function renderHeroXp() {
+    const totalXp = calcXp();
+    const lv = Math.floor(totalXp / 150) + 1;
+    const cur = totalXp % 150;
+    document.getElementById("heroLv").textContent = "LV." + lv;
+    document.getElementById("heroXp").textContent = cur + " / 150 XP (누적 " + totalXp + ")";
+    document.getElementById("heroXpFill").style.width = Math.round((cur / 150) * 100) + "%";
+  }
+
+  function renderHeroBadge() {
+    const badge = document.getElementById("heroDateBadge");
+    const target = new Date(2027, 0, 1);
+    const today0 = new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate());
+    const diff = Math.round((target - today0) / 86400000);
+    badge.textContent = diff > 0 ? "2027 D-" + diff : "2027 DAY " + (Math.floor((today0 - target) / 86400000) + 1);
+  }
+
+  function stageRowHtml(item, isCustom) {
+    const done = isDone(item.id);
+    const t = item.tier || "minion";
+    return `
+      <div style="display:flex;align-items:center;">
+        <button type="button" class="check-row tier-${t} ${done ? "done" : ""}" data-gtoggle="${escHtml(item.id)}" data-tier="${t}" data-xp="${item.xp || 20}">
+          <span class="chk"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+          <span class="check-text">
+            <div class="check-line">
+              <span class="tbadge ${t}">${tierLabel(t)}</span>
+              <span class="check-main">${escHtml(item.title)}</span>
+            </div>
+            ${item.note ? `<div class="check-sub">${escHtml(item.note)}</div>` : ""}
+          </span>
+          <span class="xp-chip">${done ? "✓ " : "+"}${item.xp || 20} XP</span>
+        </button>
+        ${isCustom ? `<button type="button" class="mini-del" data-gdel="${escHtml(item.id)}" aria-label="삭제">×</button>` : ""}
+      </div>
+    `;
+  }
+
+  function renderGoals() {
+    let qCleared = 0;
+    let totalCount = 0;
+    let totalDone = 0;
+
+    document.getElementById("quarterGrid").innerHTML = QUARTERS.map(q => {
+      const doneCnt = q.stages.filter(s => isDone(s.id)).length;
+      const cleared = doneCnt === q.stages.length;
+      if (cleared) qCleared++;
+      totalCount += q.stages.length;
+      totalDone += doneCnt;
+      const pct = Math.round((doneCnt / q.stages.length) * 100);
+      return `
+        <div class="qcard ${cleared ? "cleared" : ""}">
+          <div class="q-top">
+            <div>
+              <div class="q-badge">${escHtml(q.label)} · ${doneCnt}/${q.stages.length}</div>
+              <div class="q-title">${escHtml(getQuarterTitle(q))}</div>
+            </div>
+            <button type="button" class="q-edit-btn" data-qedit="${q.key}">수정</button>
+          </div>
+          <div class="prog" style="margin:9px 0 6px;"><i style="width:${pct}%;background:${cleared ? "var(--green)" : "var(--accent)"}"></i></div>
+          <div>${q.stages.map(s => stageRowHtml(s, false)).join("")}</div>
+        </div>
+      `;
+    }).join("");
+    document.getElementById("qDoneCount").textContent = qCleared + "/4 클리어";
+
+    const goals = getGoals();
+    document.getElementById("goalsGrid").innerHTML = CATS.map(c => {
+      const items = goals.filter(g => g.cat === c.key);
+      const doneCnt = items.filter(g => isDone(g.id)).length;
+      totalCount += items.length;
+      totalDone += doneCnt;
+      const pct = items.length ? Math.round((doneCnt / items.length) * 100) : 0;
+      const bossItem = items.find(g => g.tier === "boss");
+      const bossDone = bossItem ? isDone(bossItem.id) : false;
+      const isOpen = openChapters.has(c.key);
+      const nextTarget = items.find(g => !isDone(g.id));
+      return `
+        <div class="card ch-card ${isOpen ? "" : "collapsed"}">
+          <button type="button" class="ch-head" data-chtoggle="${c.key}">
+            <div class="gcard-head">
+              <div class="gcard-name">${escHtml(c.label)}</div>
+              <div class="gcard-pct" style="color:${c.color}">${doneCnt}/${items.length} · ${pct}% ${isOpen ? "▾" : "▸"}</div>
+            </div>
+            <div class="prog"><i style="width:${pct}%;background:${c.color}"></i></div>
+            <div class="ch-boss-state">${bossDone ? "👑 최종 보스 격파 완료!" : nextTarget ? "다음 타깃: [" + tierLabel(nextTarget.tier) + "] " + escHtml(nextTarget.title) : "모든 목표 완료!"}</div>
+          </button>
+          <div class="ch-body">
+            ${items.map(g => stageRowHtml(g, g.id.startsWith("cg_"))).join("") || '<div class="empty-note">퀘스트를 추가해 보세요</div>'}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    const allPct = totalCount ? Math.round((totalDone / totalCount) * 100) : 0;
+    document.getElementById("goalCountMeta").textContent = totalDone + "/" + totalCount + " 처치";
+    document.getElementById("statGoalPct").textContent = allPct + "%";
+    renderHeroXp();
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    sessionStorage.setItem("lb_tab", tab);
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tab));
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    if (tab === "daily") renderDaily();
+    if (tab === "diary") renderDiary();
+    if (tab === "ledger") renderLedger();
+    if (tab === "goals") renderGoals();
+  }
+
+  function renderDaily() {
+    const items = getDailyItems();
+    const dows = ["일","월","화","수","목","금","토"];
+    const pills = [];
+    for (let i = -5; i <= 1; i++) {
+      const d = new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate() + i);
+      const ds = isoDate(d);
+      const anyDone = items.some(it => isDailyDone(ds, it.id));
+      pills.push(`
+        <button type="button" class="day-pill ${ds === selectedDate ? "active" : ""} ${anyDone ? "has-done" : ""}" data-date="${ds}">
+          <span class="dow">${dows[d.getDay()]}</span>
+          <span class="dnum">${d.getDate()}</span>
+          <span class="dot"></span>
+        </button>
+      `);
+    }
+    document.getElementById("dateStrip").innerHTML = pills.join("");
+
+    const selDone = items.filter(it => isDailyDone(selectedDate, it.id)).length;
+    const selPct = items.length ? Math.round((selDone / items.length) * 100) : 0;
+    document.getElementById("dailyDateHeading").textContent = selectedDate === todayStr ? "오늘 루틴 (" + selectedDate.slice(5) + ")" : selectedDate + " 루틴";
+    document.getElementById("dailyRatioText").textContent = selDone + " / " + items.length + " 완료";
+    document.getElementById("dailyPctText").textContent = selPct + "% · +5 XP/개";
+    document.getElementById("dailyProgFill").style.width = selPct + "%";
+
+    let streak = 0;
+    for (let back = 0; back < 365; back++) {
+      const d = new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate() - back);
+      const ok = items.some(it => isDailyDone(isoDate(d), it.id));
+      if (ok) streak++;
+      else if (back === 0) continue;
+      else break;
+    }
+    document.getElementById("streakChip").textContent = "연속 " + streak + "일";
+
+    const todayDone = items.filter(it => isDailyDone(todayStr, it.id)).length;
+    document.getElementById("statToday").textContent = todayDone + "/" + items.length;
+
+    document.getElementById("dailyList").innerHTML = items.map(it => {
+      const done = isDailyDone(selectedDate, it.id);
+      const isCustom = it.id.startsWith("cd_");
+      return `
+        <div style="display:flex;align-items:center;">
+          <button type="button" class="check-row ${done ? "done" : ""}" data-dtoggle="${escHtml(it.id)}">
+            <span class="chk"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+            <span class="check-text"><div class="check-main">${escHtml(it.title)}</div></span>
+            <span class="xp-chip">${done ? "✓ " : "+"}5 XP</span>
+          </button>
+          ${isCustom ? `<button type="button" class="mini-del" data-ddel="${escHtml(it.id)}" aria-label="삭제">×</button>` : ""}
+        </div>
+      `;
+    }).join("");
+    renderHeroXp();
+  }
+
+  function renderMoodBtns() {
+    document.querySelectorAll("#moodRow .mood-btn").forEach(b => b.classList.toggle("active", b.dataset.mood === diaryMood));
+  }
+  function loadDiaryForm(ds) {
+    diaryDate = ds;
+    sessionStorage.setItem("lb_ddate", ds);
+    document.getElementById("diaryDate").value = ds;
+    const saved = safeJson(localStorage.getItem("diary:" + ds), null);
+    diaryMood = saved && saved.mood ? saved.mood : "😊";
+    document.getElementById("diaryGood").value = saved && saved.good ? saved.good : "";
+    document.getElementById("diaryBody").value = saved && saved.body ? saved.body : "";
+    renderMoodBtns();
+  }
+  function renderDiary() {
+    loadDiaryForm(diaryDate);
+    const list = getDiaries();
+    document.getElementById("diaryCountMeta").textContent = list.length + "일 기록";
+    document.getElementById("diaryList").innerHTML = list.length
+      ? list.map(d => `
+          <button type="button" class="diary-item" data-dload="${escHtml(d.date)}">
+            <div class="diary-head"><span>${escHtml(d.date)}</span><span>${escHtml(d.mood || "")}</span></div>
+            ${d.good ? `<div style="font-size:13px;font-weight:700;margin-bottom:2px;">✓ ${escHtml(d.good)}</div>` : ""}
+            <div class="diary-preview">${escHtml(d.body || "(본문 없음)")}</div>
+          </button>
+        `).join("")
+      : '<div class="empty-note">아직 작성한 일기가 없어요.<br>오늘 밤부터 한 줄씩 쌓아 보세요!</div>';
+    renderHeroXp();
+  }
+
+  function fillCatSelect() {
+    const list = txType === "exp" ? EXP_CATS : INC_CATS;
+    document.getElementById("txCat").innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join("");
+  }
+  function renderLedger() {
+    document.getElementById("monthLabel").textContent = viewYM.replace("-", ".");
+    const monthTxs = getTxs().filter(t => t.date.startsWith(viewYM)).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    let inc = 0, exp = 0;
+    const byCat = {};
+    monthTxs.forEach(t => {
+      const amt = Number(t.amount) || 0;
+      if (t.type === "inc") inc += amt;
+      else { exp += amt; byCat[t.cat] = (byCat[t.cat] || 0) + amt; }
+    });
+    const net = inc - exp;
+    document.getElementById("sumIncome").textContent = fmtCompactWon(inc);
+    document.getElementById("sumExpense").textContent = fmtCompactWon(exp);
+    document.getElementById("sumNet").textContent = fmtCompactWon(net);
+    document.getElementById("statNet").textContent = fmtCompactWon(net);
+    document.getElementById("statNetLabel").textContent = viewYM.slice(5) + "월 잔액";
+    document.getElementById("txCount").textContent = monthTxs.length + "건";
+
+    const barEntries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    document.getElementById("catBars").innerHTML = barEntries.length
+      ? barEntries.map(([cat, amt]) => {
+          const pct = exp ? Math.round((amt / exp) * 100) : 0;
+          return `<div class="bar-row"><div class="bar-top"><span>${escHtml(cat)}</span><span style="font-family:var(--font-mono);font-size:12px;">${fmtWon(amt)} · ${pct}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
+        }).join("")
+      : '<div class="empty-note">아직 지출 기록이 없어요.</div>';
+
+    document.getElementById("txList").innerHTML = monthTxs.length
+      ? monthTxs.map(t => `<div class="tx-row"><div class="tx-main"><div class="tx-title">${escHtml(t.memo || t.cat)}</div><div class="tx-meta">${escHtml(t.date)} · ${escHtml(t.cat)}</div></div><div class="tx-amt ${t.type}">${t.type === "inc" ? "+" : "-"}${Number(t.amount).toLocaleString("ko-KR")}원</div><button type="button" class="mini-del" data-txdel="${escHtml(t.id)}" aria-label="삭제">×</button></div>`).join("")
+      : '<div class="empty-note">이달 내역이 아직 비어 있어요.</div>';
+  }
+
+  // Events
+  document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+  document.getElementById("panel-goals").addEventListener("click", e => {
+    const ch = e.target.closest("[data-chtoggle]");
+    if (ch) {
+      const k = ch.dataset.chtoggle;
+      if (openChapters.has(k)) openChapters.delete(k); else openChapters.add(k);
+      sessionStorage.setItem("lb_opench", JSON.stringify([...openChapters]));
+      renderGoals();
+      return;
+    }
+    const qEdit = e.target.closest("[data-qedit]");
+    if (qEdit) {
+      editQKey = qEdit.dataset.qedit;
+      const q = QUARTERS.find(x => x.key === editQKey);
+      document.getElementById("sheetTitle").textContent = q.label + " 퀘스트 제목 수정";
+      document.getElementById("sheetInput").value = getQuarterTitle(q);
+      document.getElementById("sheetBg").classList.add("open");
+      setTimeout(() => document.getElementById("sheetInput").focus(), 50);
+      return;
+    }
+    const gTog = e.target.closest("[data-gtoggle]");
+    if (gTog) {
+      const id = gTog.dataset.gtoggle;
+      const next = !isDone(id);
+      const t = gTog.dataset.tier || "minion";
+      const xp = gTog.dataset.xp || "20";
+      localStorage.setItem("goal_done:" + id, next ? "1" : "0");
+      if (next) {
+        if (t === "boss") toast("최종 보스 처치! +" + xp + " XP");
+        else if (t === "mid") toast("중간보스 격파! +" + xp + " XP");
+        else toast("미니언 처치! +" + xp + " XP");
+      }
+      renderGoals();
+      return;
+    }
+    const gDel = e.target.closest("[data-gdel]");
+    if (gDel) {
+      const id = gDel.dataset.gdel;
+      localStorage.removeItem("custom_goal:" + id);
+      localStorage.removeItem("goal_done:" + id);
+      toast("퀘스트를 삭제했어요");
+      renderGoals();
+    }
+  });
+
+  document.getElementById("sheetCancel").addEventListener("click", () => { document.getElementById("sheetBg").classList.remove("open"); editQKey = null; });
+  document.getElementById("sheetBg").addEventListener("click", e => { if (e.target.id === "sheetBg") { document.getElementById("sheetBg").classList.remove("open"); editQKey = null; } });
+  document.getElementById("sheetSave").addEventListener("click", () => {
+    const val = document.getElementById("sheetInput").value.trim();
+    if (editQKey && val) { localStorage.setItem("q_title:" + editQKey, val); toast("퀘스트 제목을 저장했어요"); }
+    document.getElementById("sheetBg").classList.remove("open");
+    editQKey = null;
+    renderGoals();
+  });
+
+  document.getElementById("btnAddGoal").addEventListener("click", () => {
+    const title = document.getElementById("newGoalTitle").value.trim();
+    if (!title) { toast("목표 제목을 입력해 주세요"); return; }
+    const cat = document.getElementById("newGoalCat").value;
+    const tier = document.getElementById("newGoalTier").value;
+    const id = "cg_" + Date.now();
+    localStorage.setItem("custom_goal:" + id, JSON.stringify({
+      id, cat, tier, xp: tierXpDefault(tier), title, note: document.getElementById("newGoalNote").value.trim()
+    }));
+    openChapters.add(cat);
+    sessionStorage.setItem("lb_opench", JSON.stringify([...openChapters]));
+    document.getElementById("newGoalTitle").value = "";
+    document.getElementById("newGoalNote").value = "";
+    toast(tierLabel(tier) + " 추가 완료!");
+    renderGoals();
+  });
+
+  document.getElementById("panel-daily").addEventListener("click", e => {
+    const dp = e.target.closest("[data-date]");
+    if (dp) { selectedDate = dp.dataset.date; sessionStorage.setItem("lb_date", selectedDate); renderDaily(); return; }
+    const dt = e.target.closest("[data-dtoggle]");
+    if (dt) {
+      const id = dt.dataset.dtoggle;
+      const next = !isDailyDone(selectedDate, id);
+      localStorage.setItem("daily:" + selectedDate + ":" + id, next ? "1" : "0");
+      if (next) toast("루틴 클리어! +5 XP");
+      renderDaily();
+      return;
+    }
+    const dd = e.target.closest("[data-ddel]");
+    if (dd) { localStorage.removeItem("custom_daily:" + dd.dataset.ddel); toast("루틴을 삭제했어요"); renderDaily(); }
+  });
+  document.getElementById("btnAddDaily").addEventListener("click", () => {
+    const title = document.getElementById("newDailyTitle").value.trim();
+    if (!title) { toast("루틴 이름을 입력해 주세요"); return; }
+    const id = "cd_" + Date.now();
+    localStorage.setItem("custom_daily:" + id, JSON.stringify({ id, title }));
+    document.getElementById("newDailyTitle").value = "";
+    toast("루틴 추가 완료!");
+    renderDaily();
+  });
+
+  document.getElementById("moodRow").addEventListener("click", e => {
+    const b = e.target.closest("[data-mood]");
+    if (!b) return;
+    diaryMood = b.dataset.mood;
+    renderMoodBtns();
+  });
+  document.getElementById("diaryDate").addEventListener("change", e => { if (e.target.value) loadDiaryForm(e.target.value); });
+  document.getElementById("btnDiaryToday").addEventListener("click", () => loadDiaryForm(todayStr));
+  document.getElementById("btnDiarySave").addEventListener("click", () => {
+    const good = document.getElementById("diaryGood").value.trim();
+    const body = document.getElementById("diaryBody").value.trim();
+    if (!good && !body) { toast("한 줄이라도 적어 주세요"); return; }
+    localStorage.setItem("diary:" + diaryDate, JSON.stringify({ date: diaryDate, mood: diaryMood, good, body, updatedAt: new Date().toISOString() }));
+    toast("일기 저장! (+10 XP)");
+    renderDiary();
+  });
+  document.getElementById("btnDiaryDel").addEventListener("click", () => {
+    localStorage.removeItem("diary:" + diaryDate);
+    document.getElementById("diaryGood").value = "";
+    document.getElementById("diaryBody").value = "";
+    toast("이 날 일기를 지웠어요");
+    renderDiary();
+  });
+  document.getElementById("diaryList").addEventListener("click", e => {
+    const it = e.target.closest("[data-dload]");
+    if (it) { loadDiaryForm(it.dataset.dload); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  });
+
+  document.getElementById("typeExp").addEventListener("click", () => {
+    txType = "exp";
+    document.getElementById("typeExp").className = "active exp";
+    document.getElementById("typeInc").className = "";
+    fillCatSelect();
+  });
+  document.getElementById("typeInc").addEventListener("click", () => {
+    txType = "inc";
+    document.getElementById("typeInc").className = "active inc";
+    document.getElementById("typeExp").className = "";
+    fillCatSelect();
+  });
+  function shiftMonth(delta) {
+    const [y, m] = viewYM.split("-").map(Number);
+    viewYM = ymKey(new Date(y, m - 1 + delta, 1));
+    sessionStorage.setItem("lb_ym", viewYM);
+    renderLedger();
+  }
+  document.getElementById("prevMonth").addEventListener("click", () => shiftMonth(-1));
+  document.getElementById("nextMonth").addEventListener("click", () => shiftMonth(1));
+  document.getElementById("btnAddTx").addEventListener("click", () => {
+    const amount = Number(document.getElementById("txAmount").value);
+    if (!amount || amount <= 0) { toast("금액을 입력해 주세요"); return; }
+    const date = document.getElementById("txDate").value || todayStr;
+    const id = "t_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+    localStorage.setItem("tx:" + id, JSON.stringify({ id, date, type: txType, amount: Math.round(amount), cat: document.getElementById("txCat").value, memo: document.getElementById("txMemo").value.trim() }));
+    viewYM = date.slice(0, 7);
+    sessionStorage.setItem("lb_ym", viewYM);
+    document.getElementById("txAmount").value = "";
+    document.getElementById("txMemo").value = "";
+    toast((txType === "inc" ? "수입" : "지출") + " 저장 완료!");
+    renderLedger();
+  });
+  document.getElementById("panel-ledger").addEventListener("click", e => {
+    const td = e.target.closest("[data-txdel]");
+    if (td) { localStorage.removeItem("tx:" + td.dataset.txdel); toast("내역을 삭제했어요"); renderLedger(); }
+  });
+
+  document.getElementById("btnExportJson").addEventListener("click", function () {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k) data[k] = localStorage.getItem(k);
+    }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    this.href = url;
+    this.download = "2027-life-board-backup-" + todayStr + ".json";
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast("백업 파일 준비 완료!");
+  });
+  document.getElementById("importJsonInput").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result));
+        if (!obj || typeof obj !== "object") throw new Error("bad");
+        Object.keys(obj).forEach(k => localStorage.setItem(k, String(obj[k])));
+        toast("백업을 불러왔어요!");
+        renderGoals(); renderDaily(); renderDiary(); renderLedger();
+      } catch { toast("백업 파일 형식이 맞지 않아요"); }
+      e.target.value = "";
+    };
+    reader.readAsText(f);
+  });
+
+  document.getElementById("txDate").value = todayStr;
+  fillCatSelect();
+  renderHeroBadge();
+  renderGoals();
+  renderDaily();
+  renderDiary();
+  renderLedger();
+  switchTab(activeTab);
+})();
+</script>
+</body>
+</html>
