@@ -9,10 +9,10 @@
 <style>
 /*
   2027 시스템 상태창 (Solo Leveling Adventure Edition)
-  - 5 Elemental Dungeon Gates (PSY 화염 / STD 뇌전 / LNG 폭풍 / MNY 심해 / HBY 황금)
-  - One-screen 5-gate world map (2x2 + 1 full-width centerpiece on mobile, panoramic grid on wide)
+  - 6 Elemental Dungeon Gates (공부 뇌전 / 영어 폭풍 / 주식 심해 / 운동 화염 / 청춘 달빛 / 취미 황금)
+  - One-screen 6-gate world map (2×3 grid on mobile, 3×2 grid on wide)
   - Tap any dungeon gate -> Full-screen cinematic Raid Sheet with Boss HP bar & 2 missions
-  - Exact 10 total missions (5 × 2 = 30,000 XP -> LV.61 그림자 군주!)
+  - Exact 12 total missions (6 × 2 = 36,000 XP -> LV.73 그림자 군주!)
   - All existing localStorage keys preserved (daily:*, goal_done:*, custom_boss:*, custom_daily:*, tx:*, diary:*)
 */
 :root {
@@ -174,27 +174,27 @@ body {
 
 .stats-strip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
   margin-top: 8px;
 }
 .st-chip {
   background: rgba(6, 14, 30, 0.76);
   border: 1px solid rgba(56, 189, 248, 0.2);
   border-radius: 8px;
-  padding: 4px 4px;
+  padding: 4px 2px;
   text-align: center;
 }
 .st-chip .k {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 3px;
   color: var(--ink-2);
+  white-space: nowrap;
 }
 .st-chip .dot { width: 5px; height: 5px; border-radius: 999px; }
 .st-chip .v {
@@ -260,7 +260,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  height: clamp(138px, 21vh, 186px);
+  height: clamp(132px, 19vh, 178px);
   border-radius: 14px;
   overflow: hidden;
   border: 1.5px solid var(--el-border, rgba(56,189,248,0.45));
@@ -273,10 +273,6 @@ body {
   transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 .gate-card:active { transform: scale(0.97); }
-.gate-card.featured {
-  grid-column: 1 / -1;
-  height: clamp(128px, 18.5vh, 174px);
-}
 .gate-card.cleared {
   border-color: rgba(52, 211, 153, 0.85) !important;
   box-shadow: 0 0 22px rgba(52, 211, 153, 0.35) !important;
@@ -892,10 +888,8 @@ textarea { min-height: 92px; resize: vertical; }
 
 /* ===== RESPONSIVE WIDE ===== */
 html[data-winwide="1"] .app { padding: 14px 20px calc(84px + env(safe-area-inset-bottom)); }
-html[data-winwide="1"] .dungeon-map { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-html[data-winwide="1"] .gate-card { grid-column: span 2; height: 220px; }
-html[data-winwide="1"] .gate-card.featured { grid-column: span 3; height: 220px; }
-html[data-winwide="1"] .gate-card.wide-half { grid-column: span 3; height: 220px; }
+html[data-winwide="1"] .dungeon-map { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+html[data-winwide="1"] .gate-card { height: 220px; }
 html[data-winwide="1"] .raid-overlay { align-items: center; padding: 20px; }
 html[data-winwide="1"] .raid-sheet { border-radius: 20px; border: 1.5px solid var(--el-border, #38bdf8); }
 html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -922,25 +916,26 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
       </div>
       <div class="xp-bar"><i id="heroXpFill"></i></div>
       <div class="stats-strip">
-        <div class="st-chip"><div class="k"><i class="dot" style="background:#f97316"></i>PSY</div><div class="v" id="stPsy">10</div></div>
-        <div class="st-chip"><div class="k"><i class="dot" style="background:#38bdf8"></i>STD</div><div class="v" id="stStd">10</div></div>
-        <div class="st-chip"><div class="k"><i class="dot" style="background:#a78bfa"></i>LNG</div><div class="v" id="stLng">10</div></div>
-        <div class="st-chip"><div class="k"><i class="dot" style="background:#2dd4bf"></i>MNY</div><div class="v" id="stMny">10</div></div>
-        <div class="st-chip"><div class="k"><i class="dot" style="background:#fbbf24"></i>HBY</div><div class="v" id="stHby">10</div></div>
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#38bdf8"></i>공부</div><div class="v" id="stStudy">10</div></div>
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#a78bfa"></i>영어</div><div class="v" id="stLang">10</div></div>
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#2dd4bf"></i>주식</div><div class="v" id="stMoney">10</div></div>
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#f97316"></i>운동</div><div class="v" id="stBody">10</div></div>
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#f472b6"></i>청춘</div><div class="v" id="stYouth">10</div></div>
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#fbbf24"></i>취미</div><div class="v" id="stHobby">10</div></div>
       </div>
       <div class="hero-meta">
-        <div class="hm"><span>일일</span><b id="statToday">0/7</b></div>
-        <div class="hm"><span>던전</span><b id="statBoss">0/10</b></div>
+        <div class="hm"><span>일일</span><b id="statToday">0/8</b></div>
+        <div class="hm"><span>던전</span><b id="statBoss">0/12</b></div>
         <div class="hm"><span>잔액</span><b id="statBalance">0원</b></div>
       </div>
     </div>
   </header>
 
-  <!-- TAB 1: 5-DUNGEON WORLD MAP (DEFAULT SCREEN!) -->
+  <!-- TAB 1: 6-DUNGEON WORLD MAP (DEFAULT SCREEN!) -->
   <section class="panel active" id="panel-goals">
     <div class="map-head">
-      <h2 class="map-title">[월드맵] 5대 원소 던전 — 탭하여 입장</h2>
-      <span class="map-sub" id="goalCountMeta">0/10 토벌</span>
+      <h2 class="map-title">[월드맵] 6대 원소 던전 — 탭하여 입장</h2>
+      <span class="map-sub" id="goalCountMeta">0/12 토벌</span>
     </div>
     <div class="dungeon-map" id="dungeonMap"></div>
     <div class="map-actions">
@@ -957,7 +952,7 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
     <div class="date-strip" id="dateStrip"></div>
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-        <div style="font-size:14.5px;font-weight:800;color:#fff;" id="dailyRatioText">0 / 7 완료</div>
+        <div style="font-size:14.5px;font-weight:800;color:#fff;" id="dailyRatioText">0 / 8 완료</div>
         <div class="section-meta" id="dailyPctText">0% · +10 XP/개</div>
       </div>
       <div class="prog"><i id="dailyProgFill" style="width:0%;background:linear-gradient(90deg,#0284c7,#38bdf8)"></i></div>
@@ -970,11 +965,12 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
         <div class="row-2" style="grid-template-columns:1fr 122px;">
           <input id="newDailyTitle" type="text" placeholder="예: 스트레칭 10분">
           <select id="newDailyCat">
-            <option value="PSY">PSY · 화염</option>
-            <option value="STD">STD · 뇌전</option>
-            <option value="LNG">LNG · 폭풍</option>
-            <option value="MNY">MNY · 심해</option>
-            <option value="HBY">HBY · 황금</option>
+            <option value="공부">공부 · 뇌전</option>
+            <option value="영어">영어 · 폭풍</option>
+            <option value="주식">주식 · 심해</option>
+            <option value="운동">운동 · 화염</option>
+            <option value="청춘">청춘 · 달빛</option>
+            <option value="취미">취미 · 황금</option>
           </select>
         </div>
         <button class="btn btn-ghost" id="btnAddDaily" type="button">일일 퀘스트 등록</button>
@@ -1102,11 +1098,12 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
     <div class="inline-form">
       <div class="row-2">
         <select id="newGoalCat">
-          <option value="body">🔥 화염 · PSY</option>
-          <option value="career">⚡ 뇌전 · STD</option>
-          <option value="lang">🌪️ 폭풍 · LNG</option>
-          <option value="money">🌊 심해 · MNY</option>
-          <option value="hobby">🏔️ 황금 · HBY</option>
+          <option value="career">⚡ 뇌전 · 공부</option>
+          <option value="lang">🌪️ 폭풍 · 영어</option>
+          <option value="money">🌊 심해 · 주식</option>
+          <option value="body">🔥 화염 · 운동</option>
+          <option value="youth">🌙 달빛 · 청춘</option>
+          <option value="hobby">🏔️ 황금 · 취미</option>
         </select>
         <select id="newGoalTier">
           <option value="mid">B급 게이트 (+1,000 XP)</option>
@@ -1147,39 +1144,44 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
 <script>
 (function () {
   const CATS = [
-    { key: "body",   stat: "PSY", element: "🔥 화염", name: "화염의 성",   bossAlias: "마그마 기사",    img: "assets/boss-fire.jpg",    color: "#fb923c", border: "rgba(249,115,22,0.75)", glow: "rgba(249,115,22,0.28)", hint: "운동 30분",             wideClass: "" },
-    { key: "career", stat: "STD", element: "⚡ 뇌전", name: "뇌전의 서고", bossAlias: "아케인 골렘",    img: "assets/boss-thunder.jpg", color: "#38bdf8", border: "rgba(56,189,248,0.75)", glow: "rgba(56,189,248,0.28)", hint: "자격증 30분 · 독서 10분", wideClass: "" },
-    { key: "lang",   stat: "LNG", element: "🌪️ 폭풍", name: "폭풍의 제단", bossAlias: "천공의 용",      img: "assets/boss-wind.jpg",    color: "#a78bfa", border: "rgba(167,139,250,0.75)", glow: "rgba(167,139,250,0.28)", hint: "영어·일본어 15분",       wideClass: "" },
-    { key: "money",  stat: "MNY", element: "🌊 심해", name: "심해의 금고", bossAlias: "빙하 리바이어던", img: "assets/boss-water.jpg",   color: "#2dd4bf", border: "rgba(45,212,191,0.82)", glow: "rgba(45,212,191,0.30)", hint: "오늘 지출 기록",         wideClass: "wide-half" },
-    { key: "hobby",  stat: "HBY", element: "🏔️ 황금", name: "황금의 동굴", bossAlias: "수정 수호자",    img: "assets/boss-earth.jpg",   color: "#fbbf24", border: "rgba(251,191,36,0.75)", glow: "rgba(251,191,36,0.26)", hint: "기타 10분 연습",         wideClass: "featured" }
+    { key: "career", stat: "공부", element: "⚡ 뇌전", name: "뇌전의 서고", bossAlias: "아케인 골렘",    img: "assets/boss-thunder.jpg", color: "#38bdf8", border: "rgba(56,189,248,0.75)", glow: "rgba(56,189,248,0.28)", hint: "자격증 30분 · 독서 10분" },
+    { key: "lang",   stat: "영어", element: "🌪️ 폭풍", name: "폭풍의 제단", bossAlias: "천공의 용",      img: "assets/boss-wind.jpg",    color: "#a78bfa", border: "rgba(167,139,250,0.75)", glow: "rgba(167,139,250,0.28)", hint: "영어·일본어 15분" },
+    { key: "money",  stat: "주식", element: "🌊 심해", name: "심해의 금고", bossAlias: "빙하 리바이어던", img: "assets/boss-water.jpg",   color: "#2dd4bf", border: "rgba(45,212,191,0.82)", glow: "rgba(45,212,191,0.30)", hint: "오늘 지출 기록" },
+    { key: "body",   stat: "운동", element: "🔥 화염", name: "화염의 성",   bossAlias: "마그마 기사",    img: "assets/boss-fire.jpg",    color: "#fb923c", border: "rgba(249,115,22,0.75)", glow: "rgba(249,115,22,0.28)", hint: "운동 30분" },
+    { key: "youth",  stat: "청춘", element: "🌙 달빛", name: "달빛의 정원", bossAlias: "월하의 여우",    img: "assets/boss-moon.jpg",    color: "#f472b6", border: "rgba(244,114,182,0.80)", glow: "rgba(244,114,182,0.28)", hint: "매일 자기관리" },
+    { key: "hobby",  stat: "취미", element: "🏔️ 황금", name: "황금의 동굴", bossAlias: "수정 수호자",    img: "assets/boss-earth.jpg",   color: "#fbbf24", border: "rgba(251,191,36,0.75)", glow: "rgba(251,191,36,0.26)", hint: "기타 10분 연습" }
   ];
 
-  // Exactly 5 Dungeons × 2 Missions = 10 Total (30,000 XP -> LV.61 그림자 군주!)
+  // Exactly 6 Dungeons × 2 Missions = 12 Total (36,000 XP -> LV.73 그림자 군주!)
   const DEFAULT_BOSSES = [
-    { id: "b_body_mid",   cat: "body",   tier: "mid",  xp: 1000, title: "1차 감량 목표 돌파", note: "3개월 체크 · 중간 점검" },
-    { id: "b_body_final", cat: "body",   tier: "boss", xp: 5000, title: "최종 체중 목표 달성", note: "1년 최종 · 적정 체중 완성" },
+    { id: "b_car_mid2",   cat: "career", tier: "mid",  xp: 1000, title: "위험물기능장 82회 필기 합격", note: "6개월 목표 · 기출 2회독으로 탄탄한 첫 관문 통과" },
+    { id: "b_car_final",  cat: "career", tier: "boss", xp: 5000, title: "위험물기능장 82회 실기 최종 합격", note: "1년 최종 · 자격증 취득으로 실력의 마침표 찍기" },
 
-    { id: "b_car_mid2",   cat: "career", tier: "mid",  xp: 1000, title: "위험물기능장 82회 필기 합격", note: "5~6월 · 응시자격·서류 확정 후 기출 2회독" },
-    { id: "b_car_final",  cat: "career", tier: "boss", xp: 5000, title: "위험물기능장 82회 실기 최종 합격", note: "실기 합격 · 자격 수당 확보" },
+    { id: "b_lang_mid2",  cat: "lang",   tier: "mid",  xp: 1000, title: "영어 오픽(OPIc) IH 취득", note: "6개월 목표 · 막힘없이 말하는 실전 회화 완성" },
+    { id: "b_lang_final", cat: "lang",   tier: "boss", xp: 5000, title: "오픽 IH + 일본어 JLPT N2 합격", note: "1년 최종 · 영어와 일본어 두 언어 스펙 동시 정복" },
 
-    { id: "b_lang_mid2",  cat: "lang",   tier: "mid",  xp: 1000, title: "영어 오픽(OPIc) IH 취득", note: "상반기 핵심 게이트" },
-    { id: "b_lang_final", cat: "lang",   tier: "boss", xp: 5000, title: "오픽 IH + 일본어 JLPT N2 합격", note: "1년 최종 · 이중 언어 스펙 완성" },
+    { id: "b_mon_mid2",   cat: "money",  tier: "mid",  xp: 1000, title: "상반기 목표 순자산 돌파", note: "6개월 목표 · 원칙 있는 투자와 꾸준한 자산 쌓기" },
+    { id: "b_mon_final",  cat: "money",  tier: "boss", xp: 5000, title: "연간 목표 순자산 달성", note: "1년 최종 · 복리와 꾸준함으로 여는 큰 관문" },
 
-    { id: "b_hob_mid1",   cat: "hobby",  tier: "mid",  xp: 1000, title: "기타 1절 & 사진 40장", note: "3개월 체크 · 손에 익는 변화 구간" },
-    { id: "b_hob_final",  cat: "hobby",  tier: "boss", xp: 5000, title: "기타 1곡 완주 + 연말 포토북", note: "1년 최종 · 결과물이 남는 한 해" },
+    { id: "b_body_mid",   cat: "body",   tier: "mid",  xp: 1000, title: "1차 감량 목표 돌파", note: "6개월 목표 · 가벼워진 몸과 흔들리지 않는 루틴" },
+    { id: "b_body_final", cat: "body",   tier: "boss", xp: 5000, title: "최종 체중 목표 달성", note: "1년 최종 · 건강하게 다듬은 적정 체중 완성" },
 
-    { id: "b_mon_mid2",   cat: "money",  tier: "mid",  xp: 1000, title: "상반기 목표 순자산 돌파", note: "재테크 포함 중간 체크" },
-    { id: "b_mon_final",  cat: "money",  tier: "boss", xp: 5000, title: "연간 목표 순자산 달성", note: "1년 최종 · MNY 던전 최종 보스" }
+    { id: "b_yth_mid",    cat: "youth",  tier: "mid",  xp: 1000, title: "게스트하우스 가보기", note: "6개월 목표 · 낯선 곳에서 새로운 사람과 하룻밤" },
+    { id: "b_yth_final",  cat: "youth",  tier: "boss", xp: 5000, title: "일본 혼술바 가기", note: "1년 최종 · 현지 밤거리에 앉아 즐기는 청춘 낭만" },
+
+    { id: "b_hob_mid1",   cat: "hobby",  tier: "mid",  xp: 1000, title: "기타 1절 & 사진 40장", note: "6개월 목표 · 손끝의 리듬과 프레임에 담는 일상" },
+    { id: "b_hob_final",  cat: "hobby",  tier: "boss", xp: 5000, title: "기타 1곡 완주 + 연말 포토북", note: "1년 최종 · 소리와 기록으로 남기는 나만의 작품" }
   ];
 
   const DEFAULT_MINIONS = [
-    { id: "m_workout", cat: "PSY", title: "운동 30분" },
-    { id: "m_read",    cat: "STD", title: "독서 10분" },
-    { id: "m_study",   cat: "STD", title: "자격증 공부 30분" },
-    { id: "m_en",      cat: "LNG", title: "영어 15분" },
-    { id: "m_jp",      cat: "LNG", title: "일본어 15분" },
-    { id: "m_money",   cat: "MNY", title: "오늘 지출 기록" },
-    { id: "m_guitar",  cat: "HBY", title: "기타 10분 연습" }
+    { id: "m_read",    cat: "공부", title: "독서 10분" },
+    { id: "m_study",   cat: "공부", title: "자격증 공부 30분" },
+    { id: "m_en",      cat: "영어", title: "영어 15분" },
+    { id: "m_jp",      cat: "영어", title: "일본어 15분" },
+    { id: "m_money",   cat: "주식", title: "오늘 지출 기록" },
+    { id: "m_workout", cat: "운동", title: "운동 30분" },
+    { id: "m_selfcare",cat: "청춘", title: "매일 자기관리" },
+    { id: "m_guitar",  cat: "취미", title: "기타 10분 연습" }
   ];
 
   const EXP_CATS = ["식비", "카페·간식", "교통·차", "쇼핑·패션", "취미·레고", "운동·건강", "고정비·구독", "여행·놀이", "기타"];
@@ -1243,10 +1245,10 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
 
   function calcStatsAndXp() {
     let xp = 0;
-    const stats = { PSY: 10, STD: 10, LNG: 10, MNY: 10, HBY: 10 };
+    const stats = { "공부": 10, "영어": 10, "주식": 10, "운동": 10, "청춘": 10, "취미": 10 };
     const minions = getMinions();
     const mMap = {};
-    minions.forEach(m => { mMap[m.id] = m.cat || "STD"; });
+    minions.forEach(m => { mMap[m.id] = m.cat || "공부"; });
 
     const dayHits = {};
     allKeys("daily:").forEach(k => {
@@ -1256,24 +1258,24 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
         const ds = parts[1];
         const mid = parts.slice(2).join(":");
         dayHits[ds] = (dayHits[ds] || 0) + 1;
-        const raw = mMap[mid] || "STD";
+        const raw = mMap[mid] || "공부";
         const st = raw;
         if (stats[st] !== undefined) stats[st] += 1;
       }
     });
     Object.values(dayHits).forEach(cnt => { if (minions.length > 0 && cnt >= minions.length) xp += 30; });
 
-    const catToStat = { body: "PSY", career: "STD", lang: "LNG", money: "MNY", hobby: "HBY" };
+    const catToStat = { career: "공부", lang: "영어", money: "주식", body: "운동", youth: "청춘", hobby: "취미" };
     getBosses().forEach(b => {
       if (isBossDone(b.id)) {
         xp += (Number(b.xp) || tierXp(b.tier));
-        const st = catToStat[b.cat] || "STD";
+        const st = catToStat[b.cat] || "공부";
         stats[st] += b.tier === "boss" ? 25 : 8;
       }
     });
     const dLen = getDiaries().length;
     xp += dLen * 20;
-    stats.STD += dLen;
+    stats["공부"] += dLen;
     return { xp, stats };
   }
 
@@ -1287,11 +1289,12 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
     rk.classList.toggle("monarch", lv >= 60);
     document.getElementById("heroXp").textContent = cur.toLocaleString("ko-KR") + " / 500 XP (누적 " + xp.toLocaleString("ko-KR") + ")";
     document.getElementById("heroXpFill").style.width = Math.round((cur / 500) * 100) + "%";
-    document.getElementById("stPsy").textContent = stats.PSY;
-    document.getElementById("stStd").textContent = stats.STD;
-    document.getElementById("stLng").textContent = stats.LNG;
-    document.getElementById("stMny").textContent = stats.MNY;
-    document.getElementById("stHby").textContent = stats.HBY;
+    document.getElementById("stStudy").textContent = stats["공부"];
+    document.getElementById("stLang").textContent = stats["영어"];
+    document.getElementById("stMoney").textContent = stats["주식"];
+    document.getElementById("stBody").textContent = stats["운동"];
+    document.getElementById("stYouth").textContent = stats["청춘"];
+    document.getElementById("stHobby").textContent = stats["취미"];
   }
 
   function renderHeroBadge() {
@@ -1315,7 +1318,7 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
       const nextItem = items.find(b => !isBossDone(b.id)) || items[items.length - 1];
       const goalPreview = nextItem ? nextItem.title : "클리어 완료";
       return `
-        <button type="button" class="gate-card ${c.wideClass} ${cleared ? "cleared" : ""}"
+        <button type="button" class="gate-card ${cleared ? "cleared" : ""}"
           data-open-cat="${c.key}"
           style="--el-color:${c.color};--el-border:${c.border};--el-glow:${c.glow};">
           <img class="gate-img" src="${c.img}" alt="${escHtml(c.name)} 보스">
@@ -1441,7 +1444,7 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
             <span class="chk"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
             <span class="check-text">
               <div class="check-line">
-                <span class="tbadge minion">${escHtml(it.cat || "STD")}</span>
+                <span class="tbadge minion">${escHtml(it.cat || "공부")}</span>
                 <span class="check-main">${escHtml(it.title)}</span>
               </div>
             </span>
