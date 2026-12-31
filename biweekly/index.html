@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>격주 루틴</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="격주 루틴">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<style>
+:root {
+  --bg: #f3f9f8;
+  --surface: #ffffff;
+  --ink: #102a27;
+  --ink-2: #486460;
+  --muted: #6b8581;
+  --line: #d6e6e3;
+  --teal: #0f766e;
+  --teal-bright: #14b8a6;
+  --teal-soft: #e0f5f2;
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --red: #b91c1c;
+  --red-soft: #fee2e2;
+  --radius: 16px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif; }
+body { padding: 14px 14px calc(32px + env(safe-area-inset-bottom)); }
+.wrap { max-width: 820px; margin: 0 auto; }
+
+.hero {
+  background: linear-gradient(145deg, #0f766e 0%, #115e59 100%);
+  color: #ffffff;
+  border-radius: 20px;
+  padding: 18px 18px 16px;
+  box-shadow: 0 10px 26px rgba(15, 118, 110, 0.2);
+  margin-bottom: 12px;
+}
+.hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.hero-label { font-size: 12.5px; color: #ccf0eb; font-weight: 600; }
+.hero-date { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; }
+.hero-sub { font-size: 12.5px; color: #d7f3ef; margin-top: 6px; }
+.dday-badge {
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 14px;
+  padding: 8px 13px;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dday-badge.today { background: #fef08a; color: #451a03; border-color: #fde047; }
+.dday-badge.over { background: #fecaca; color: #7f1d1d; border-color: #fca5a5; }
+.hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.btn {
+  min-height: 46px;
+  border-radius: 12px;
+  border: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.1s ease;
+}
+.btn:active { transform: scale(0.98); }
+.btn-white { background: #ffffff; color: #0f766e; }
+.btn-ghost-white { background: rgba(255,255,255,0.16); color: #ffffff; border: 1px solid rgba(255,255,255,0.34); }
+.btn-teal { background: var(--teal); color: #ffffff; width: 100%; }
+.btn-soft { background: var(--teal-soft); color: var(--teal); width: 100%; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+html[data-winwide="1"] .grid-2 { grid-template-columns: 1.15fr 0.85fr; align-items: start; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 15px;
+  box-shadow: 0 3px 12px rgba(16, 42, 39, 0.04);
+}
+.card + .card { margin-top: 12px; }
+.card-title { font-size: 15px; font-weight: 800; color: var(--ink); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+.card-meta { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.cal-nav {
+  width: 42px; height: 42px; border-radius: 12px;
+  border: 1px solid var(--line); background: #f8fbfb; color: var(--ink);
+  font-size: 20px; cursor: pointer; font-weight: 700;
+}
+.cal-ym { font-size: 16px; font-weight: 800; }
+.dow-row, .days-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.dow-row { margin-bottom: 6px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.dow-row .sun { color: #c2410c; }
+.dow-row .sat { color: #0369a1; }
+.day-btn {
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px;
+}
+.day-btn.other { opacity: 0.28; }
+.day-btn.sun { color: #c2410c; }
+.day-btn.sat { color: #0369a1; }
+.day-btn.is-today { border-color: #94a3b8; background: #f1f5f9; }
+.day-btn.is-selected { border-color: #0f766e; box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.28); }
+.day-btn.is-scheduled {
+  background: var(--teal-soft);
+  border-color: var(--teal-bright);
+  color: #0f766e;
+  font-weight: 800;
+}
+.day-btn.is-logged {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+  font-weight: 800;
+}
+.day-dot { font-size: 9px; line-height: 1; font-weight: 800; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 11.5px; color: var(--ink-2); }
+.lg-item { display: inline-flex; align-items: center; gap: 5px; }
+.lg-sw { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+
+.pick-panel {
+  margin-top: 12px;
+  padding: 12px;
+  background: #f4faf9;
+  border: 1px solid #bfded9;
+  border-radius: 13px;
+}
+.pick-date { font-size: 14px; font-weight: 800; color: var(--teal); margin-bottom: 8px; }
+.site-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 9px; }
+.site-btn {
+  min-height: 40px; border-radius: 10px; border: 1px solid var(--line);
+  background: #ffffff; color: var(--ink-2); font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.site-btn.active { background: var(--teal); color: #ffffff; border-color: var(--teal); }
+.site-btn.rec { border-color: var(--teal-bright); box-shadow: inset 0 0 0 1px var(--teal-bright); }
+.pick-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+
+.list-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 4px; border-bottom: 1px solid #eaf2f0; gap: 8px;
+}
+.list-row:last-child { border-bottom: none; }
+.list-main { font-size: 14px; font-weight: 700; color: var(--ink); }
+.list-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.pill {
+  padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+  background: var(--teal-soft); color: var(--teal); white-space: nowrap;
+}
+.pill.next { background: var(--teal); color: #ffffff; }
+.pill.today { background: var(--amber-soft); color: var(--amber); }
+.del-btn {
+  width: 36px; height: 36px; border: none; background: transparent;
+  color: #94a3b8; font-size: 18px; cursor: pointer; border-radius: 8px;
+}
+.del-btn:hover { background: var(--red-soft); color: var(--red); }
+
+.tip-box {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: var(--amber-soft);
+  border: 1px solid #fcd34d;
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.hidden-date { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(20px);
+  background: #102a27; color: #ffffff; padding: 10px 16px; border-radius: 999px;
+  font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease; z-index: 50; white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="hero-label">다음 예정일 (2주 간격)</div>
+        <div class="hero-date" id="nextDateText">-</div>
+        <div class="hero-sub" id="baseDateText">기준일 -</div>
+      </div>
+      <div class="dday-badge" id="ddayBadge">D-0</div>
+    </div>
+    <div class="hero-actions">
+      <button type="button" class="btn btn-white" id="btnTodayDone">✓ 오늘 완료했어요</button>
+      <button type="button" class="btn btn-ghost-white" id="btnPickBase">기준일 바꾸기</button>
+      <input type="date" id="baseDateInput" class="hidden-date" aria-label="기준일 선택">
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="cal-head">
+          <button type="button" class="cal-nav" id="prevMonth" aria-label="이전 달">‹</button>
+          <div class="cal-ym" id="calYm">2026년 12월</div>
+          <button type="button" class="cal-nav" id="nextMonth" aria-label="다음 달">›</button>
+        </div>
+        <div class="dow-row">
+          <div class="sun">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="sat">토</div>
+        </div>
+        <div class="days-grid" id="daysGrid"></div>
+        <div class="legend">
+          <span class="lg-item"><i class="lg-sw" style="background:#0f766e"></i>기록됨 / 기준일</span>
+          <span class="lg-item"><i class="lg-sw" style="background:#e0f5f2;border:1.5px solid #14b8a6"></i>2주 간격 예정</span>
+          <span class="lg-item"><i class="lg-sw" style="background:#f1f5f9;border:1.5px solid #94a3b8"></i>오늘</span>
+        </div>
+
+        <div class="pick-panel" id="pickPanel">
+          <div class="pick-date" id="pickDateTitle">날짜를 선택해 주세요</div>
+          <div style="font-size:11.5px;color:#486460;margin-bottom:6px;" id="siteHint">구역 메모 (번갈아 체크 추천)</div>
+          <div class="site-row" id="siteRow">
+            <button type="button" class="site-btn" data-site="A">A</button>
+            <button type="button" class="site-btn" data-site="B">B</button>
+            <button type="button" class="site-btn" data-site="C">C</button>
+            <button type="button" class="site-btn" data-site="D">D</button>
+          </div>
+          <div class="pick-btns">
+            <button type="button" class="btn btn-teal" id="btnSetDose">이 날로 완료 기록</button>
+            <button type="button" class="btn btn-soft" id="btnSetBaseOnly">기준일로만 설정</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tip-box">
+        컨디션이 좋지 않거나 일정이 바뀌면 날짜를 눌러 기준일만 옮겨 주세요. 모든 기록은 이 기기에만 저장돼요.
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2 class="card-title">향후 6회 예정일 <span class="card-meta">14일 간격</span></h2>
+        <div id="upcomingList"></div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">완료 기록 <span class="card-meta" id="historyMeta">0건</span></h2>
+        <div id="historyList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const INTERVAL = 14;
+    const SITES = ["A", "B", "C", "D"];
+  const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+
+  const parseD = s => {
+    const [y, m, d] = s.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+  const fmtD = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const diffDays = (a, b) => Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000);
+  const prettyD = s => {
+    const d = parseD(s);
+    return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
+  };
+
+  const today = new Date();
+  const todayStr = fmtD(today);
+  const DEFAULT_BASE = todayStr;
+  let viewY = Number(sessionStorage.getItem("hc_y")) || today.getFullYear();
+  let viewM = sessionStorage.getItem("hc_m") !== null ? Number(sessionStorage.getItem("hc_m")) : today.getMonth();
+  let selectedDate = todayStr;
+  let selectedSite = "";
+
+  const toastEl = document.getElementById("toast");
+  let tt = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(tt);
+    tt = setTimeout(() => toastEl.classList.remove("show"), 2000);
+  }
+
+  function getBaseDate() {
+    return localStorage.getItem("base_date") || DEFAULT_BASE;
+  }
+  function getAllDoses() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("dose:")) {
+        try {
+          const val = JSON.parse(localStorage.getItem(k));
+          out.push({ date: k.slice(5), site: val && val.site ? val.site : "" });
+        } catch (e) {}
+      }
+    }
+    return out.sort((a, b) => (a.date < b.date ? 1 : -1));
+  }
+  function isDoseLogged(ds) {
+    return localStorage.getItem("dose:" + ds) !== null;
+  }
+  function getRecommendedSite() {
+    const doses = getAllDoses();
+    const last = doses.find(x => x.site);
+    if (!last) return "A";
+    const idx = SITES.indexOf(last.site);
+    return SITES[(idx + 1) % SITES.length];
+  }
+  function isScheduledDate(ds, baseStr) {
+    const diff = diffDays(parseD(ds), parseD(baseStr));
+    return diff >= 0 && diff % INTERVAL === 0;
+  }
+  function getNextDoseDate(baseStr) {
+    const base = parseD(baseStr);
+    const diff = diffDays(today, base);
+    if (diff < 0) return baseStr;
+    const steps = diff % INTERVAL === 0 ? (isDoseLogged(todayStr) ? Math.floor(diff / INTERVAL) + 1 : Math.floor(diff / INTERVAL)) : Math.floor(diff / INTERVAL) + 1;
+    return fmtD(addDays(base, steps * INTERVAL));
+  }
+
+  function render() {
+    const baseStr = getBaseDate();
+    const isCustomBase = localStorage.getItem("base_date") !== null;
+    const nextStr = getNextDoseDate(baseStr);
+    const remain = diffDays(parseD(nextStr), today);
+
+    document.getElementById("nextDateText").textContent = prettyD(nextStr);
+    document.getElementById("baseDateText").textContent = (isCustomBase ? "기준일 " : "최근 예정 기준일 ") + baseStr + " · 2주(14일) 간격";
+    const badge = document.getElementById("ddayBadge");
+    badge.className = "dday-badge" + (remain === 0 ? " today" : remain < 0 ? " over" : "");
+    badge.textContent = remain === 0 ? "D-DAY" : remain > 0 ? "D-" + remain : "D+" + Math.abs(remain);
+
+    // Calendar
+    document.getElementById("calYm").textContent = `${viewY}년 ${viewM + 1}월`;
+    const first = new Date(viewY, viewM, 1);
+    const startDow = first.getDay();
+    const startDate = addDays(first, -startDow);
+    const cells = [];
+    for (let i = 0; i < 42; i++) {
+      const d = addDays(startDate, i);
+      const ds = fmtD(d);
+      const other = d.getMonth() !== viewM;
+      const dow = d.getDay();
+      const logged = isDoseLogged(ds);
+      const sched = isScheduledDate(ds, baseStr);
+      const isBase = ds === baseStr;
+      const cls = ["day-btn"];
+      if (other) cls.push("other");
+      if (dow === 0) cls.push("sun");
+      if (dow === 6) cls.push("sat");
+      if (ds === todayStr) cls.push("is-today");
+      if (ds === selectedDate) cls.push("is-selected");
+      if (logged || isBase) cls.push("is-logged");
+      else if (sched) cls.push("is-scheduled");
+      const tag = logged ? "완료" : isBase ? "기준" : sched ? "예정" : "";
+      cells.push(`<button type="button" class="${cls.join(" ")}" data-d="${ds}"><span>${d.getDate()}</span>${tag ? `<span class="day-dot">${tag}</span>` : ""}</button>`);
+    }
+    document.getElementById("daysGrid").innerHTML = cells.join("");
+
+    // Pick panel
+    const rec = getRecommendedSite();
+    if (!selectedSite) selectedSite = rec;
+    document.getElementById("pickDateTitle").textContent = "선택: " + prettyD(selectedDate);
+    document.getElementById("siteHint").textContent = `구역 선택 (다음 추천: ${rec})`;
+    document.querySelectorAll(".site-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.site === selectedSite);
+      b.classList.toggle("rec", b.dataset.site === rec && b.dataset.site !== selectedSite);
+    });
+
+    // Upcoming 6
+    const upHtml = [];
+    const firstNext = parseD(nextStr);
+    for (let i = 0; i < 6; i++) {
+      const d = addDays(firstNext, i * INTERVAL);
+      const ds = fmtD(d);
+      const rem = diffDays(d, today);
+      const pCls = i === 0 ? (rem === 0 ? "pill today" : "pill next") : "pill";
+      const pTxt = rem === 0 ? "오늘" : "D-" + rem;
+      upHtml.push(`<div class="list-row"><div><div class="list-main">${prettyD(ds)}</div><div class="list-sub">${i === 0 ? "다음 예정 차례" : (i + 1) + "번째 예정"}</div></div><span class="${pCls}">${pTxt}</span></div>`);
+    }
+    document.getElementById("upcomingList").innerHTML = upHtml.join("");
+
+    // History
+    const doses = getAllDoses();
+    document.getElementById("historyMeta").textContent = doses.length + "건";
+    document.getElementById("historyList").innerHTML = doses.length
+      ? doses.map(x => `<div class="list-row"><div><div class="list-main">${prettyD(x.date)}</div><div class="list-sub">${x.site ? "구역: " + x.site : "구역 미지정"}</div></div><button type="button" class="del-btn" data-del="${x.date}" aria-label="기록 삭제">×</button></div>`).join("")
+      : `<div style="font-size:13px;color:#6b8581;padding:10px 2px;">아직 기록이 없어요. 날짜를 눌러 첫 기록을 남겨 보세요!</div>`;
+  }
+
+  document.getElementById("prevMonth").addEventListener("click", () => {
+    viewM--; if (viewM < 0) { viewM = 11; viewY--; }
+    sessionStorage.setItem("hc_y", viewY); sessionStorage.setItem("hc_m", viewM);
+    render();
+  });
+  document.getElementById("nextMonth").addEventListener("click", () => {
+    viewM++; if (viewM > 11) { viewM = 0; viewY++; }
+    sessionStorage.setItem("hc_y", viewY); sessionStorage.setItem("hc_m", viewM);
+    render();
+  });
+  document.getElementById("daysGrid").addEventListener("click", e => {
+    const b = e.target.closest("[data-d]");
+    if (!b) return;
+    selectedDate = b.dataset.d;
+    const d = parseD(selectedDate);
+    viewY = d.getFullYear(); viewM = d.getMonth();
+    render();
+  });
+  document.getElementById("siteRow").addEventListener("click", e => {
+    const b = e.target.closest("[data-site]");
+    if (!b) return;
+    selectedSite = b.dataset.site;
+    render();
+  });
+  document.getElementById("btnSetDose").addEventListener("click", () => {
+    const site = selectedSite || getRecommendedSite();
+    localStorage.setItem("dose:" + selectedDate, JSON.stringify({ site }));
+    localStorage.setItem("base_date", selectedDate);
+    selectedSite = "";
+    toast(`${selectedDate} (${site}) 기록 완료 · 2주 뒤 자동 계산!`);
+    render();
+  });
+  document.getElementById("btnSetBaseOnly").addEventListener("click", () => {
+    localStorage.setItem("base_date", selectedDate);
+    toast(`${selectedDate} 기준 2주 간격으로 다시 계산했어요!`);
+    render();
+  });
+  document.getElementById("btnTodayDone").addEventListener("click", () => {
+    const site = selectedSite || getRecommendedSite();
+    localStorage.setItem("dose:" + todayStr, JSON.stringify({ site }));
+    localStorage.setItem("base_date", todayStr);
+    selectedDate = todayStr;
+    viewY = today.getFullYear(); viewM = today.getMonth();
+    selectedSite = "";
+    toast(`오늘(${site}) 완료! 다음은 ${fmtD(addDays(today, INTERVAL))}`);
+    render();
+  });
+  document.getElementById("btnPickBase").addEventListener("click", () => {
+    const inp = document.getElementById("baseDateInput");
+    inp.value = getBaseDate();
+    if (inp.showPicker) inp.showPicker();
+    else inp.click();
+  });
+  document.getElementById("baseDateInput").addEventListener("change", e => {
+    if (!e.target.value) return;
+    localStorage.setItem("base_date", e.target.value);
+    selectedDate = e.target.value;
+    const d = parseD(selectedDate);
+    viewY = d.getFullYear(); viewM = d.getMonth();
+    toast(`${selectedDate} 기준 2주 간격 업데이트!`);
+    render();
+  });
+  document.getElementById("historyList").addEventListener("click", e => {
+    const b = e.target.closest("[data-del]");
+    if (!b) return;
+    localStorage.removeItem("dose:" + b.dataset.del);
+    toast("기록을 지웠어요");
+    render();
+  });
+
+  render();
+
+  const mq = window.matchMedia("(min-width: 720px)");
+  const syncWide = () => document.documentElement.setAttribute("data-winwide", mq.matches ? "1" : "0");
+  syncWide();
+  if (mq.addEventListener) mq.addEventListener("change", syncWide);
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
