@@ -1,4 +1,4 @@
-const CACHE_NAME = "life-board-2027-v1";
+const CACHE_NAME = "life-board-2027-v2";
 const PRECACHE = [
   "./",
   "./index.html",
