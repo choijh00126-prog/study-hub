@@ -153,10 +153,10 @@ html[data-winwide="1"] .grid-2 { grid-template-columns: 1.15fr 0.85fr; align-ite
   border-radius: 13px;
 }
 .pick-date { font-size: 14px; font-weight: 800; color: var(--teal); margin-bottom: 8px; }
-.site-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 9px; }
+.site-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 9px; }
 .site-btn {
-  min-height: 40px; border-radius: 10px; border: 1px solid var(--line);
-  background: #ffffff; color: var(--ink-2); font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+  min-height: 44px; border-radius: 10px; border: 1px solid var(--line);
+  background: #ffffff; color: var(--ink-2); font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit;
 }
 .site-btn.active { background: var(--teal); color: #ffffff; border-color: var(--teal); }
 .site-btn.rec { border-color: var(--teal-bright); box-shadow: inset 0 0 0 1px var(--teal-bright); }
@@ -240,12 +240,10 @@ html[data-winwide="1"] .grid-2 { grid-template-columns: 1.15fr 0.85fr; align-ite
 
         <div class="pick-panel" id="pickPanel">
           <div class="pick-date" id="pickDateTitle">날짜를 선택해 주세요</div>
-          <div style="font-size:11.5px;color:#486460;margin-bottom:6px;" id="siteHint">구역 메모 (번갈아 체크 추천)</div>
+          <div style="font-size:11.5px;color:#486460;margin-bottom:6px;" id="siteHint">부위 선택 (번갈아 추천)</div>
           <div class="site-row" id="siteRow">
-            <button type="button" class="site-btn" data-site="A">A</button>
-            <button type="button" class="site-btn" data-site="B">B</button>
-            <button type="button" class="site-btn" data-site="C">C</button>
-            <button type="button" class="site-btn" data-site="D">D</button>
+            <button type="button" class="site-btn" data-site="왼쪽배">왼쪽배</button>
+            <button type="button" class="site-btn" data-site="오른쪽배">오른쪽배</button>
           </div>
           <div class="pick-btns">
             <button type="button" class="btn btn-teal" id="btnSetDose">이 날로 완료 기록</button>
@@ -276,7 +274,7 @@ html[data-winwide="1"] .grid-2 { grid-template-columns: 1.15fr 0.85fr; align-ite
 <script>
 (() => {
   const INTERVAL = 14;
-    const SITES = ["A", "B", "C", "D"];
+    const SITES = ["왼쪽배", "오른쪽배"];
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 
   const parseD = s => {
@@ -330,7 +328,7 @@ html[data-winwide="1"] .grid-2 { grid-template-columns: 1.15fr 0.85fr; align-ite
   function getRecommendedSite() {
     const doses = getAllDoses();
     const last = doses.find(x => x.site);
-    if (!last) return "A";
+    if (!last) return "왼쪽배";
     const idx = SITES.indexOf(last.site);
     return SITES[(idx + 1) % SITES.length];
   }
@@ -389,7 +387,7 @@ html[data-winwide="1"] .grid-2 { grid-template-columns: 1.15fr 0.85fr; align-ite
     const rec = getRecommendedSite();
     if (!selectedSite) selectedSite = rec;
     document.getElementById("pickDateTitle").textContent = "선택: " + prettyD(selectedDate);
-    document.getElementById("siteHint").textContent = `구역 선택 (다음 추천: ${rec})`;
+    document.getElementById("siteHint").textContent = `부위 선택 (다음 추천: ${rec})`;
     document.querySelectorAll(".site-btn").forEach(b => {
       b.classList.toggle("active", b.dataset.site === selectedSite);
       b.classList.toggle("rec", b.dataset.site === rec && b.dataset.site !== selectedSite);
@@ -412,7 +410,7 @@ html[data-winwide="1"] .grid-2 { grid-template-columns: 1.15fr 0.85fr; align-ite
     const doses = getAllDoses();
     document.getElementById("historyMeta").textContent = doses.length + "건";
     document.getElementById("historyList").innerHTML = doses.length
-      ? doses.map(x => `<div class="list-row"><div><div class="list-main">${prettyD(x.date)}</div><div class="list-sub">${x.site ? "구역: " + x.site : "구역 미지정"}</div></div><button type="button" class="del-btn" data-del="${x.date}" aria-label="기록 삭제">×</button></div>`).join("")
+      ? doses.map(x => `<div class="list-row"><div><div class="list-main">${prettyD(x.date)}</div><div class="list-sub">${x.site ? "부위: " + x.site : "부위 미지정"}</div></div><button type="button" class="del-btn" data-del="${x.date}" aria-label="기록 삭제">×</button></div>`).join("")
       : `<div style="font-size:13px;color:#6b8581;padding:10px 2px;">아직 기록이 없어요. 날짜를 눌러 첫 기록을 남겨 보세요!</div>`;
   }
 

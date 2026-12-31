@@ -1,4 +1,4 @@
-const CACHE_NAME = "biweekly-routine-v1";
+const CACHE_NAME = "biweekly-routine-v2";
 const PRECACHE = [
   "./",
   "./index.html",
