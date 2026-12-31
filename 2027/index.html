@@ -1,602 +1,980 @@
 <!DOCTYPE html>
 <html lang="ko" data-wide>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
 <title>2027 시스템 상태창</title>
 <style>
 /*
-  2027 시스템 상태창 — single-file RPG status-window dashboard, 4 tabs
-  (일일퀘스트 / 게이트 / 헌터일지 / 골드장부). Deep navy-cyan holographic UI:
-  Hunter Rank (E급 헌터 → 그림자 군주), 5 stat gauges,
-  일일 퀘스트 (+10 XP, all-clear +30 XP), B급 게이트 (+1,000 XP),
-  A급 게이트 (+3,000 XP), S급 보스 (+5,000 XP), 헌터 일지 (+20 XP), level up every 500 XP.
-  All entered data stays in this browser's localStorage only.
+  2027 시스템 상태창 (Solo Leveling Adventure Edition)
+  - 5 Elemental Dungeon Gates (PSY 화염 / STD 뇌전 / LNG 폭풍 / MNY 심해 / HBY 황금)
+  - One-screen 5-gate world map (2x2 + 1 full-width centerpiece on mobile, panoramic grid on wide)
+  - Tap any dungeon gate -> Full-screen cinematic Raid Sheet with Boss HP bar & 2 missions
+  - Exact 10 total missions (5 × 2 = 30,000 XP -> LV.61 그림자 군주!)
+  - All existing localStorage keys preserved (daily:*, goal_done:*, custom_boss:*, custom_daily:*, tx:*, diary:*)
 */
-
 :root {
-  --bg: #050914;
-  --surface: #0A1426;
-  --surface-2: #0F1E36;
-  --border: rgba(56, 189, 248, 0.28);
-  --border-strong: rgba(56, 189, 248, 0.58);
-  --text: #EFF6FF;
-  --text-2: #93C5FD;
-  --text-3: #64748B;
-  --cyan: #38BDF8;
-  --cyan-soft: rgba(56, 189, 248, 0.14);
-  --green: #34D399;
-  --green-soft: rgba(52, 211, 153, 0.15);
-  --amber: #FBBF24;
+  --bg: #040711;
+  --surface: #091224;
+  --surface-2: #0d1a33;
+  --line: rgba(56, 189, 248, 0.24);
+  --line-strong: rgba(56, 189, 248, 0.6);
+  --ink: #f8fafc;
+  --ink-2: #cbd5e1;
+  --muted: #8fa3c0;
+  --cyan: #38bdf8;
+  --cyan-soft: rgba(56, 189, 248, 0.16);
+  --green: #34d399;
+  --green-soft: rgba(52, 211, 153, 0.16);
+  --amber: #fbbf24;
   --amber-soft: rgba(251, 191, 36, 0.16);
-  --red: #F87171;
+  --red: #f87171;
   --red-soft: rgba(248, 113, 113, 0.16);
-  --violet: #A78BFA;
-  --violet-soft: rgba(167, 139, 250, 0.18);
-  --glow: 0 0 24px rgba(56, 189, 248, 0.14);
-  --r-lg: 14px;
-  --r-md: 10px;
-  --r-sm: 8px;
   --font-ui: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-num: "Barlow Condensed", "Pretendard", sans-serif;
+  --font-num: "Barlow Condensed", "Black Han Sans", "Pretendard", sans-serif;
   --font-mono: "JetBrains Mono", "Pretendard", monospace;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-html, body {
-  margin: 0;
-  padding: 0;
-  background:
-    radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.13), transparent 42%),
-    radial-gradient(circle at 85% 12%, rgba(99, 102, 241, 0.14), transparent 40%),
-    linear-gradient(180deg, #050914 0%, #070E1E 60%, #050914 100%);
-  color: var(--text);
-  font-family: var(--font-ui);
-  line-height: 1.45;
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
-}
-
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 body {
-  min-height: 100vh;
-  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  min-height: 100dvh;
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse 90% 45% at 50% -10%, rgba(14, 165, 233, 0.20), transparent 65%),
+    radial-gradient(ellipse 60% 40% at 85% 95%, rgba(99, 102, 241, 0.12), transparent 65%),
+    var(--bg);
 }
 
-.wrap { max-width: 980px; margin: 0 auto; padding: 14px 14px 28px; }
+.app {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 10px 12px calc(76px + env(safe-area-inset-bottom));
+  min-width: 0;
+}
 
-/* SYSTEM Top Notification Strip */
-.sys-banner {
+/* ===== HERO HUNTER STATUS HEADER ===== */
+.hero {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 0 28px rgba(14, 165, 233, 0.18), inset 0 0 0 1px rgba(186, 230, 253, 0.08);
+  margin-bottom: 10px;
+  background: #060d1f;
+}
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background-image: url("assets/hero-gate.jpg");
+  background-size: cover;
+  background-position: center 42%;
+  opacity: 0.58;
+  filter: saturate(1.12) contrast(1.06);
+}
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(4, 7, 17, 0.52) 0%, rgba(4, 7, 17, 0.72) 55%, rgba(4, 7, 17, 0.94) 100%);
+}
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  padding: 11px 12px 10px;
+}
+/* Solo Leveling corner brackets */
+.corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: #7dd3fc;
+  border-style: solid;
+  z-index: 3;
+  pointer-events: none;
+}
+.corner.tl { top: 6px; left: 6px; border-width: 2px 0 0 2px; }
+.corner.tr { top: 6px; right: 6px; border-width: 2px 2px 0 0; }
+.corner.bl { bottom: 6px; left: 6px; border-width: 0 0 2px 2px; }
+.corner.br { bottom: 6px; right: 6px; border-width: 0 2px 2px 0; }
+
+.hero-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border: 1px solid var(--border-strong);
-  background: linear-gradient(90deg, rgba(14, 165, 233, 0.16), rgba(15, 23, 42, 0.85));
-  border-radius: 10px;
-  padding: 8px 12px;
-  margin-bottom: 12px;
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.18);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: #BAE6FD;
 }
-
-.sys-banner b { color: #FFFFFF; letter-spacing: 0.04em; }
-
-/* Status Window (Hero) */
-.status-win {
-  background:
-    linear-gradient(180deg, rgba(12, 26, 48, 0.94), rgba(6, 14, 29, 0.97));
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-lg);
-  padding: 18px 16px 15px;
-  box-shadow: 0 0 32px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(186, 230, 253, 0.25);
-  margin-bottom: 14px;
-  position: relative;
-}
-
-.status-win::before, .status-win::after {
-  content: "";
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.75), transparent);
-}
-.status-win::before { top: 0; }
-.status-win::after { bottom: 0; }
-
-.sw-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.sw-title {
-  margin: 0;
-  font-size: 22px;
+.lv-wrap { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.hero-lv {
+  font-family: var(--font-num);
+  font-size: 26px;
   font-weight: 800;
-  letter-spacing: -0.02em;
-  color: #FFFFFF;
-  text-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+  letter-spacing: 0.02em;
+  color: #fff;
+  line-height: 1;
+  text-shadow: 0 0 16px rgba(56, 189, 248, 0.75);
 }
-
-.sw-sub {
-  margin: 3px 0 0;
-  font-size: 12.5px;
-  color: #93C5FD;
-}
-
 .rank-badge {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 800;
-  padding: 6px 11px;
-  border-radius: 8px;
-  border: 1px solid rgba(251, 191, 36, 0.6);
-  background: rgba(251, 191, 36, 0.14);
-  color: #FDE68A;
-  white-space: nowrap;
-  box-shadow: 0 0 14px rgba(251, 191, 36, 0.20);
-}
-
-/* XP Bar */
-.xp-wrap {
-  margin-top: 13px;
-  background: rgba(2, 6, 23, 0.65);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 9px 11px;
-}
-.xp-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.xp-lv { font-family: var(--font-num); font-size: 24px; font-weight: 700; color: #38BDF8; letter-spacing: 0.03em; }
-.xp-val { font-family: var(--font-mono); font-size: 11px; color: #BAE6FD; }
-.xp-track { height: 8px; border-radius: 999px; background: rgba(56, 189, 248, 0.14); overflow: hidden; }
-.xp-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #0284C7, #38BDF8, #67E8F9);
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
-  transition: width .35s cubic-bezier(.22,1,.36,1);
-}
-
-/* 5 RPG Stats */
-.stat-row {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 10px;
-}
-.stat-box {
-  background: rgba(15, 30, 54, 0.75);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 7px 4px;
-  text-align: center;
-}
-.stat-k { font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: #7DD3FC; }
-.stat-v { font-family: var(--font-num); font-size: 21px; font-weight: 700; color: #FFFFFF; line-height: 1.05; }
-.stat-n { font-size: 10px; color: #94A3B8; }
-
-.hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.hstat {
-  background: rgba(2, 6, 23, 0.55);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 8px 10px;
-}
-.hstat-label { font-size: 10.5px; color: #93C5FD; }
-.hstat-val { margin-top: 1px; font-family: var(--font-num); font-size: 21px; font-weight: 700; color: #FFFFFF; line-height: 1.08; }
-
-/* Panels */
-.panel { display: none; }
-.panel.active { display: block; }
-
-.section-head { display: flex; align-items: center; justify-content: space-between; margin: 18px 2px 10px; gap: 8px; }
-.section-title { margin: 0; font-size: 15.5px; font-weight: 800; color: #E0F2FE; letter-spacing: -0.01em; }
-.section-meta { font-size: 11.5px; color: #7DD3FC; font-family: var(--font-mono); }
-
-.tier-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 11px; }
-.tbadge {
   display: inline-flex;
   align-items: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 800;
-  padding: 3px 7px;
+  padding: 3px 8px;
   border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #041222;
+  background: linear-gradient(135deg, #bae6fd, #38bdf8);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
   white-space: nowrap;
-  letter-spacing: 0.01em;
 }
-.tbadge.minion { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(56,189,248,0.35); }
-.tbadge.mid    { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(251,191,36,0.40); }
-.tbadge.ranka  { background: var(--violet-soft); color: var(--violet); border: 1px solid rgba(167,139,250,0.45); }
-.tbadge.boss   { background: var(--red-soft); color: var(--red); border: 1px solid rgba(248,113,113,0.45); }
-
-.grid-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-html[data-winwide="1"] .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-html[data-winwide="1"] .quarter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 14px;
-  box-shadow: var(--glow);
-  min-width: 0;
+.rank-badge.monarch {
+  color: #fff;
+  background: linear-gradient(135deg, #a855f7, #38bdf8);
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.65);
 }
-
-.quarter-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.qcard {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 13px 14px;
-  box-shadow: var(--glow);
-}
-.qcard.cleared { border-color: var(--green); box-shadow: 0 0 18px rgba(52,211,153,0.18); }
-.q-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.q-badge { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--cyan); }
-.q-title { font-size: 15px; font-weight: 800; color: #FFFFFF; margin-top: 2px; }
-.q-edit-btn {
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-family: var(--font-ui);
+.date-pill {
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  padding: 6px 10px;
-  border-radius: 7px;
-  cursor: pointer;
-  min-height: 32px;
-}
-
-.gcard-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.gcard-name { font-size: 15px; font-weight: 800; color: #FFFFFF; }
-.gcard-pct { font-family: var(--font-mono); font-size: 12px; font-weight: 700; white-space: nowrap; }
-.ch-minion-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--cyan);
-  background: var(--cyan-soft);
-  border: 1px solid rgba(56,189,248,0.28);
-  padding: 4px 9px;
+  color: #bae6fd;
+  padding: 3px 8px;
   border-radius: 999px;
-  margin-bottom: 9px;
-  cursor: pointer;
-  font-family: var(--font-ui);
+  background: rgba(8, 22, 48, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  white-space: nowrap;
 }
 
-.prog { height: 6px; border-radius: 999px; background: rgba(56,189,248,0.12); overflow: hidden; margin-bottom: 9px; }
-.prog > i { display: block; height: 100%; border-radius: 999px; transition: width .25s cubic-bezier(.22,1,.36,1); }
-
-.check-row {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  padding: 9px 7px;
-  min-height: 48px;
+.xp-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  text-align: left;
-  color: var(--text);
-  font-family: var(--font-ui);
-  cursor: pointer;
-  border-radius: 9px;
-  transition: background .12s, transform .08s;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #bae6fd;
+  margin-top: 6px;
+  margin-bottom: 4px;
 }
-.check-row:active { background: var(--surface-2); transform: scale(0.99); }
-.check-row + .check-row { margin-top: 4px; }
+.xp-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  overflow: hidden;
+}
+.xp-bar > i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0284c7, #38bdf8, #a5f3fc);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+  transition: width 0.35s ease;
+}
 
-.check-row.tier-mid { background: linear-gradient(90deg, var(--amber-soft), transparent 76%); border: 1px solid rgba(251,191,36,0.22); }
-.check-row.tier-ranka { background: linear-gradient(90deg, var(--violet-soft), transparent 78%); border: 1px solid rgba(167,139,250,0.30); }
-.check-row.tier-boss { background: linear-gradient(90deg, var(--red-soft), transparent 80%); border: 1px solid rgba(248,113,113,0.34); }
-.check-row.tier-minion { border-bottom: 1px solid rgba(56,189,248,0.12); border-radius: 6px; }
-.check-row.done.tier-mid,
-.check-row.done.tier-ranka,
-.check-row.done.tier-boss { background: var(--green-soft); border-color: rgba(52,211,153,0.35); }
-
-.chk {
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  border: 2px solid var(--cyan);
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+.st-chip {
+  background: rgba(6, 14, 30, 0.76);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 8px;
+  padding: 4px 4px;
+  text-align: center;
+}
+.st-chip .k {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background .15s, border-color .15s, transform .14s;
+  gap: 3px;
+  color: var(--ink-2);
 }
-.check-row.tier-mid .chk { border-color: var(--amber); }
-.check-row.tier-ranka .chk { border-color: var(--violet); }
-.check-row.tier-boss .chk { border-color: var(--red); border-radius: 999px; }
-.check-row.done .chk { background: var(--green); border-color: var(--green); transform: scale(1.06); }
-.chk svg { width: 15px; height: 15px; stroke: #022C22; stroke-width: 3.2; fill: none; opacity: 0; }
-.check-row.done .chk svg { opacity: 1; }
+.st-chip .dot { width: 5px; height: 5px; border-radius: 999px; }
+.st-chip .v {
+  font-family: var(--font-num);
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.1;
+  margin-top: 1px;
+}
 
+.hero-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 7px;
+}
+.hm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  background: rgba(9, 18, 36, 0.72);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.hm b { font-family: var(--font-mono); font-size: 11px; color: #f8fafc; font-weight: 700; white-space: nowrap; }
+
+/* ===== PANELS ===== */
+.panel { display: none; min-width: 0; }
+.panel.active { display: block; }
+
+/* ===== WORLD MAP (ONE-SCREEN 5 DUNGEONS) ===== */
+.map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 2px 7px;
+}
+.map-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #e0f2fe;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.map-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #7dd3fc;
+}
+
+.dungeon-map {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.gate-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: clamp(138px, 21vh, 186px);
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid var(--el-border, rgba(56,189,248,0.45));
+  background: #070d1b;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 18px var(--el-glow, rgba(56,189,248,0.16));
+  transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.gate-card:active { transform: scale(0.97); }
+.gate-card.featured {
+  grid-column: 1 / -1;
+  height: clamp(128px, 18.5vh, 174px);
+}
+.gate-card.cleared {
+  border-color: rgba(52, 211, 153, 0.85) !important;
+  box-shadow: 0 0 22px rgba(52, 211, 153, 0.35) !important;
+}
+.gate-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+  filter: saturate(1.14) contrast(1.06);
+  transition: transform 0.3s ease;
+}
+.gate-card:hover .gate-img { transform: scale(1.04); }
+.gate-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(4, 7, 17, 0.25) 0%, rgba(4, 7, 17, 0.35) 38%, rgba(4, 7, 17, 0.92) 96%),
+    radial-gradient(circle at 80% 25%, var(--el-glow, rgba(56,189,248,0.18)), transparent 60%);
+}
+.gate-top {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  z-index: 2;
+}
+.el-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2.5px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fff;
+  background: rgba(4, 7, 17, 0.78);
+  border: 1px solid var(--el-border, rgba(56,189,248,0.5));
+  backdrop-filter: blur(4px);
+}
+.gate-cnt {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #f8fafc;
+  padding: 2.5px 7px;
+  border-radius: 6px;
+  background: rgba(4, 7, 17, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.gate-card.cleared .gate-cnt {
+  color: #052e1e;
+  background: #34d399;
+  border-color: #34d399;
+}
+.gate-body {
+  position: relative;
+  z-index: 2;
+  padding: 8px 10px 9px;
+}
+.gate-stat {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--el-color, #7dd3fc);
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+.gate-name {
+  font-size: 16.5px;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+  margin-top: 1px;
+}
+.gate-goal {
+  font-size: 11px;
+  color: #e2e8f0;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.92;
+}
+.gate-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+}
+.gate-hp {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.gate-hp > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--el-color, #38bdf8);
+  box-shadow: 0 0 8px var(--el-color, #38bdf8);
+  transition: width 0.3s ease;
+}
+.gate-card.cleared .gate-hp > i { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.gate-enter {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+}
+
+.map-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ghost-bar-btn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  background: rgba(9, 18, 36, 0.72);
+  border: 1px dashed rgba(56, 189, 248, 0.35);
+  color: #93c5fd;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.ghost-bar-btn:active { background: rgba(56, 189, 248, 0.12); }
+
+/* ===== FULL-SCREEN DUNGEON RAID MODAL ===== */
+.raid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(2, 5, 14, 0.84);
+  backdrop-filter: blur(8px);
+}
+.raid-overlay.open { display: flex; }
+
+.raid-sheet {
+  width: 100%;
+  max-width: 680px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  background: #070e1d;
+  border-top: 2px solid var(--el-border, #38bdf8);
+  border-left: 1px solid rgba(255,255,255,0.08);
+  border-right: 1px solid rgba(255,255,255,0.08);
+  border-radius: 22px 22px 0 0;
+  padding-bottom: calc(22px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7), 0 0 36px var(--el-glow, rgba(56,189,248,0.22));
+}
+
+.raid-banner {
+  position: relative;
+  height: 215px;
+  overflow: hidden;
+  background: #040711;
+}
+.raid-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 32%;
+  display: block;
+}
+.raid-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(4,7,17,0.42) 0%, rgba(4,7,17,0.25) 40%, #070e1d 100%);
+}
+.raid-back {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: rgba(4, 7, 17, 0.78);
+  border: 1px solid rgba(255,255,255,0.24);
+  color: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.raid-back:active { transform: scale(0.95); }
+.raid-rank-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fff;
+  background: rgba(4, 7, 17, 0.78);
+  border: 1px solid var(--el-border, #38bdf8);
+}
+.raid-head-text {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 10px;
+  z-index: 2;
+}
+.raid-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--el-color, #38bdf8);
+}
+.raid-title {
+  font-size: 24px;
+  font-weight: 900;
+  color: #fff;
+  margin: 2px 0 0;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
+}
+
+.raid-inner { padding: 6px 16px 8px; }
+.boss-hp-box {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.boss-hp-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+.boss-hp-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #020617;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.boss-hp-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #dc2626, #f97316, #fbbf24);
+  transition: width 0.35s ease;
+}
+.boss-hp-track.defeated > i { background: var(--green); }
+
+.raid-mission {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 12px;
+  border-radius: 13px;
+  background: rgba(10, 20, 40, 0.92);
+  border: 1.5px solid rgba(255,255,255,0.12);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  margin-bottom: 9px;
+  min-height: 66px;
+  transition: transform 0.1s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.raid-mission:active { transform: scale(0.985); }
+.raid-mission.tier-mid { border-color: rgba(251, 191, 36, 0.42); background: linear-gradient(90deg, rgba(251,191,36,0.12), rgba(10,20,40,0.92) 70%); }
+.raid-mission.tier-boss { border-color: rgba(248, 113, 113, 0.55); background: linear-gradient(90deg, rgba(248,113,113,0.15), rgba(10,20,40,0.92) 72%); }
+.raid-mission.done { border-color: rgba(52, 211, 153, 0.58) !important; background: linear-gradient(90deg, rgba(52,211,153,0.16), rgba(9,20,34,0.95) 75%) !important; }
+
+.rm-chk {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 2px solid var(--amber);
+  background: rgba(2, 6, 23, 0.7);
+  display: grid;
+  place-items: center;
+}
+.raid-mission.tier-boss .rm-chk { border-color: var(--red); border-radius: 999px; }
+.raid-mission.done .rm-chk { background: var(--green); border-color: var(--green); }
+.rm-chk svg { width: 15px; height: 15px; stroke: #04120c; stroke-width: 3.2; fill: none; opacity: 0; }
+.raid-mission.done .rm-chk svg { opacity: 1; }
+
+.rm-body { flex: 1; min-width: 0; }
+.rm-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tbadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.tbadge.minion { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(56,189,248,0.38); }
+.tbadge.mid { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(251,191,36,0.44); }
+.tbadge.boss { background: var(--red-soft); color: var(--red); border: 1px solid rgba(248,113,113,0.5); }
+.rm-title { font-size: 14.5px; font-weight: 800; color: #fff; line-height: 1.25; }
+.raid-mission.done .rm-title { text-decoration: line-through; color: #94a3b8; }
+.rm-note { font-size: 11.5px; color: #94a3b8; margin-top: 3px; line-height: 1.35; }
+.rm-xp { font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: #7dd3fc; white-space: nowrap; }
+.raid-mission.done .rm-xp { color: var(--green); }
+
+.raid-footer {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ===== SHARED CARDS & FORMS ===== */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px;
+  min-width: 0;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 2px 8px;
+}
+.section-title { font-size: 14px; font-weight: 800; color: #e0f2fe; margin: 0; }
+.section-meta { font-family: var(--font-mono); font-size: 11px; color: #94a3b8; }
+
+.prog { height: 6px; border-radius: 999px; background: #020617; overflow: hidden; margin-bottom: 10px; border: 1px solid rgba(56,189,248,0.18); }
+.prog > i { display: block; height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+/* Daily Quest rows */
+.date-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-bottom: 10px; }
+.day-pill {
+  border: 1px solid rgba(56,189,248,0.18);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 10px;
+  min-height: 50px;
+  padding: 5px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+.day-pill .dow { font-size: 10px; font-weight: 600; }
+.day-pill .dnum { font-family: var(--font-num); font-size: 17px; font-weight: 800; color: var(--ink-2); }
+.day-pill .dot { width: 5px; height: 5px; border-radius: 999px; background: transparent; }
+.day-pill.has-done .dot { background: var(--green); }
+.day-pill.active { background: rgba(56,189,248,0.16); border-color: var(--cyan); box-shadow: 0 0 12px rgba(56,189,248,0.22); }
+.day-pill.active .dow, .day-pill.active .dnum { color: #fff; }
+.streak-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--amber);
+  background: var(--amber-soft);
+  border: 1px solid rgba(251,191,36,0.4);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+.check-row {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 6px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(56,189,248,0.12);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+}
+.check-row:active { background: rgba(56,189,248,0.08); border-radius: 8px; }
+.chk {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 2px solid var(--cyan);
+  background: rgba(2,6,23,0.6);
+  display: grid;
+  place-items: center;
+}
+.chk svg { width: 13px; height: 13px; stroke: #04120c; stroke-width: 3.2; fill: none; opacity: 0; }
+.check-row.done .chk { background: var(--green); border-color: var(--green); }
+.check-row.done .chk svg { opacity: 1; }
 .check-text { flex: 1; min-width: 0; }
 .check-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.check-main { font-size: 13.5px; font-weight: 700; color: #F8FAFC; line-height: 1.3; }
-.check-sub { font-size: 11.5px; color: #94A3B8; margin-top: 2px; }
-.xp-chip { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; color: #7DD3FC; white-space: nowrap; }
-.check-row.done .check-main { text-decoration: line-through; color: #64748B; }
+.check-main { font-size: 13.5px; font-weight: 700; color: #f8fafc; }
+.check-row.done .check-main { text-decoration: line-through; color: #64748b; }
+.xp-chip { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; color: #7dd3fc; white-space: nowrap; }
 .check-row.done .xp-chip { color: var(--green); }
-
-.mini-del {
-  flex: 0 0 auto;
-  border: 0;
-  background: transparent;
-  color: #64748B;
-  padding: 6px 8px;
-  font-size: 15px;
-  cursor: pointer;
-  min-width: 34px;
-  min-height: 34px;
-  border-radius: 8px;
+.wave-clear-banner {
+  display: none;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--green-soft);
+  border: 1px solid rgba(52,211,153,0.5);
+  color: #a7f3d0;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
 }
-.mini-del:active { background: var(--red-soft); color: var(--red); }
+.wave-clear-banner.show { display: block; }
 
-/* Forms */
-.inline-form { display: flex; flex-direction: column; gap: 9px; }
+/* Form Controls */
+.inline-form { display: grid; gap: 8px; }
 .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 input, select, textarea {
   width: 100%;
   min-height: 44px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--border);
-  background: #060D1B;
-  color: #F8FAFC;
+  border-radius: 10px;
+  border: 1px solid rgba(56,189,248,0.28);
+  background: #040916;
+  color: #f8fafc;
   font-family: var(--font-ui);
   font-size: 14px;
-  padding: 10px 12px;
-  outline: none;
+  padding: 9px 11px;
 }
-textarea { min-height: 120px; resize: vertical; line-height: 1.55; }
-input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shadow: 0 0 10px rgba(56,189,248,0.2); }
-
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(56,189,248,0.22); }
+textarea { min-height: 92px; resize: vertical; }
 .btn {
-  min-height: 46px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-sm);
-  background: linear-gradient(90deg, #0284C7, #2563EB);
-  color: #FFFFFF;
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 800;
-  padding: 10px 16px;
-  cursor: pointer;
-  box-shadow: 0 0 14px rgba(56,189,248,0.22);
-}
-.btn:active { transform: scale(0.98); opacity: 0.92; }
-.btn-ghost { background: var(--surface-2); color: #BAE6FD; box-shadow: none; }
-.btn-sm { min-height: 38px; padding: 8px 12px; font-size: 13px; }
-
-/* Daily Quests */
-.date-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
-.day-pill {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: #94A3B8;
+  min-height: 44px;
   border-radius: 10px;
-  min-height: 58px;
-  padding: 6px 2px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  cursor: pointer;
+  border: 1px solid rgba(56,189,248,0.55);
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  color: #fff;
   font-family: var(--font-ui);
-}
-.day-pill .dow { font-size: 11px; color: #64748B; }
-.day-pill .dnum { font-family: var(--font-num); font-size: 20px; font-weight: 700; line-height: 1; color: #E2E8F0; }
-.day-pill .dot { width: 6px; height: 6px; border-radius: 999px; background: transparent; margin-top: 2px; }
-.day-pill.has-done .dot { background: var(--green); }
-.day-pill.active { background: rgba(14,165,233,0.22); border-color: var(--cyan); box-shadow: 0 0 12px rgba(56,189,248,0.28); }
-.day-pill.active .dow, .day-pill.active .dnum { color: #FFFFFF; }
-.day-pill.active .dot { background: #38BDF8; }
-
-.daily-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.streak-chip {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--amber);
-  background: var(--amber-soft);
-  border: 1px solid rgba(251,191,36,0.35);
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-family: var(--font-mono);
-}
-
-.wave-clear-banner {
-  margin-top: 10px;
-  background: var(--green-soft);
-  border: 1px solid rgba(52,211,153,0.45);
-  color: var(--green);
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 800;
-  text-align: center;
-  display: none;
+  cursor: pointer;
+  padding: 0 14px;
+  flex: 1;
 }
-.wave-clear-banner.show { display: block; }
+.btn:active { transform: scale(0.98); }
+.btn-ghost {
+  background: rgba(9, 18, 36, 0.85);
+  border-color: rgba(56,189,248,0.34);
+  color: #bae6fd;
+}
+.mini-del {
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.mini-del:hover { color: var(--red); }
 
 /* Diary */
-.mood-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.mood-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
 .mood-btn {
-  min-height: 48px;
+  min-height: 44px;
   border-radius: 10px;
-  border: 1px solid var(--border);
-  background: #060D1B;
-  color: #94A3B8;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 600;
+  border: 1px solid rgba(56,189,248,0.22);
+  background: #040916;
+  font-size: 19px;
   cursor: pointer;
+}
+.mood-btn.active { border-color: var(--cyan); background: var(--cyan-soft); transform: scale(1.04); }
+.log-item { padding: 10px 2px; border-bottom: 1px solid rgba(56,189,248,0.12); }
+.log-item:last-child { border-bottom: none; }
+.log-date { font-family: var(--font-mono); font-size: 11px; color: #7dd3fc; font-weight: 700; }
+.log-body { font-size: 13px; color: #e2e8f0; margin-top: 3px; line-height: 1.45; white-space: pre-wrap; }
+
+/* Ledger */
+.ym-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.ym-btn { width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: #fff; font-size: 18px; cursor: pointer; }
+.ym-label { font-family: var(--font-mono); font-size: 15px; font-weight: 800; color: #fff; }
+.sum-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
+.sum-box { background: #040916; border: 1px solid rgba(56,189,248,0.2); border-radius: 10px; padding: 9px 7px; text-align: center; }
+.sum-box .lbl { font-size: 10.5px; color: var(--muted); }
+.sum-box .val { font-family: var(--font-num); font-size: 18px; font-weight: 800; margin-top: 2px; }
+.val.inc { color: var(--green); }
+.val.exp { color: var(--red); }
+.val.net { color: var(--cyan); }
+.seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
+.seg button { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #040916; color: var(--muted); font-weight: 800; cursor: pointer; }
+.seg button.active.exp { background: var(--red-soft); border-color: var(--red); color: #fecaca; }
+.seg button.active.inc { background: var(--green-soft); border-color: var(--green); color: #a7f3d0; }
+.cat-bar-row { display: grid; grid-template-columns: 78px 1fr 78px; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 12px; }
+.cat-bar-track { height: 7px; border-radius: 999px; background: #020617; overflow: hidden; }
+.cat-bar-track > i { display: block; height: 100%; background: var(--cyan); border-radius: 999px; }
+.tx-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid rgba(56,189,248,0.12); min-height: 50px; }
+.tx-row:last-child { border-bottom: none; }
+.tx-main { flex: 1; min-width: 0; }
+.tx-title { font-size: 13.5px; font-weight: 700; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-meta { font-size: 11px; color: #94a3b8; }
+.tx-amt { font-family: var(--font-mono); font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+.tx-amt.inc { color: var(--green); }
+.tx-amt.exp { color: var(--red); }
+.empty-note { text-align: center; font-size: 12.5px; color: #64748b; padding: 14px 4px; }
+.backup-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+.file-label {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; border-radius: 10px; border: 1px solid rgba(56,189,248,0.35);
+  background: rgba(9,18,36,0.85); color: #bae6fd; font-size: 13px; font-weight: 800; cursor: pointer;
+}
+
+/* ===== BOTTOM NAV DOCK ===== */
+.nav {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 40;
+  background: rgba(4, 7, 17, 0.94);
+  border-top: 1px solid rgba(56, 189, 248, 0.28);
+  backdrop-filter: blur(12px);
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+}
+.nav-inner {
+  max-width: 560px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.nav-btn {
+  min-height: 48px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 6px 2px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
 }
-.mood-btn .em { font-size: 18px; line-height: 1; }
-.mood-btn.active { background: var(--cyan-soft); border-color: var(--cyan); color: #FFFFFF; }
-.diary-item { width: 100%; border: 0; background: transparent; padding: 11px 4px; text-align: left; color: var(--text); font-family: var(--font-ui); cursor: pointer; display: block; }
-.diary-item + .diary-item { border-top: 1px solid rgba(56,189,248,0.12); }
-.diary-head { display: flex; justify-content: space-between; font-size: 12px; color: #7DD3FC; font-family: var(--font-mono); margin-bottom: 3px; }
-.diary-preview { font-size: 13.5px; color: #CBD5E1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.45; }
+.nav-btn svg { width: 19px; height: 19px; }
+.nav-btn.active {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.36);
+}
 
-/* Ledger */
-.month-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.month-btn { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: #E0F2FE; font-size: 18px; font-weight: 700; cursor: pointer; }
-.month-label { font-family: var(--font-num); font-size: 26px; font-weight: 700; color: #FFFFFF; }
-.ledger-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
-.lsum { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 11px 10px; min-width: 0; }
-.lsum-lbl { font-size: 11px; color: #94A3B8; }
-.lsum-val { margin-top: 3px; font-family: var(--font-num); font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lsum.inc .lsum-val { color: var(--green); }
-.lsum.exp .lsum-val { color: var(--red); }
-.lsum.net .lsum-val { color: var(--cyan); }
-
-.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #060D1B; padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
-.seg button { min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: #94A3B8; font-family: var(--font-ui); font-size: 14px; font-weight: 700; cursor: pointer; }
-.seg button.active.exp { background: var(--red); color: #FFFFFF; }
-.seg button.active.inc { background: var(--green); color: #022C22; }
-
-.bar-row { margin-bottom: 9px; }
-.bar-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; color: #E2E8F0; }
-.bar-track { height: 8px; border-radius: 999px; background: rgba(56,189,248,0.12); overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0284C7, #38BDF8); }
-
-.tx-row { display: flex; align-items: center; gap: 10px; padding: 10px 4px; min-height: 52px; }
-.tx-row + .tx-row { border-top: 1px solid rgba(56,189,248,0.12); }
-.tx-main { flex: 1; min-width: 0; }
-.tx-title { font-size: 14px; font-weight: 600; color: #F8FAFC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tx-meta { font-size: 12px; color: #94A3B8; margin-top: 1px; }
-.tx-amt { font-family: var(--font-num); font-size: 18px; font-weight: 700; white-space: nowrap; }
-.tx-amt.exp { color: var(--red); }
-.tx-amt.inc { color: var(--green); }
-.empty-note { font-size: 13px; color: #64748B; text-align: center; padding: 18px 8px; }
-.notice-box { background: rgba(15,30,54,0.8); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 13px; font-size: 12.5px; color: #BAE6FD; line-height: 1.5; margin-top: 12px; }
-
-/* Sheet */
-.sheet-bg { position: fixed; inset: 0; background: rgba(2,6,23,0.75); display: none; align-items: flex-end; justify-content: center; z-index: 60; padding: 16px; }
-.sheet-bg.open { display: flex; }
-.sheet { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 16px; padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 0 36px rgba(56,189,248,0.25); }
-.sheet h3 { margin: 0 0 12px; font-size: 16px; color: #FFFFFF; }
-.sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-
-/* Nav */
-.nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(5, 9, 20, 0.94); border-top: 1px solid var(--border); backdrop-filter: blur(12px); padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 40; }
-.nav-inner { max-width: 600px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.nav-btn { border: 1px solid transparent; background: transparent; color: #64748B; border-radius: 12px; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: var(--font-ui); font-size: 12px; font-weight: 700; cursor: pointer; }
-.nav-btn svg { width: 20px; height: 20px; }
-.nav-btn.active { background: var(--cyan-soft); border-color: rgba(56,189,248,0.45); color: #38BDF8; box-shadow: 0 0 12px rgba(56,189,248,0.18); }
-
-/* System Toast */
+/* ===== TOAST ===== */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%) translateY(10px);
-  background: #0A1426;
-  border: 1px solid var(--cyan);
-  box-shadow: 0 0 22px rgba(56,189,248,0.45);
-  color: #E0F2FE;
-  font-family: var(--font-mono);
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(12px);
+  background: rgba(6, 18, 40, 0.96);
+  border: 1px solid #38bdf8;
+  color: #e0f2fe;
+  padding: 9px 15px;
+  border-radius: 999px;
   font-size: 12.5px;
-  font-weight: 700;
-  padding: 10px 18px;
-  border-radius: 10px;
+  font-weight: 800;
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
   opacity: 0;
   pointer-events: none;
-  transition: opacity .18s, transform .18s;
-  z-index: 80;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 90;
   white-space: nowrap;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ===== ADD CUSTOM BOSS MODAL ===== */
+.modal-bg {
+  position: fixed; inset: 0; z-index: 70; display: none;
+  align-items: center; justify-content: center; padding: 16px;
+  background: rgba(2, 5, 14, 0.82); backdrop-filter: blur(6px);
+}
+.modal-bg.open { display: flex; }
+.modal-box {
+  width: 100%; max-width: 440px;
+  background: #081226; border: 1px solid var(--line-strong);
+  border-radius: 16px; padding: 16px;
+  box-shadow: 0 0 32px rgba(56, 189, 248, 0.25);
+}
+
+/* ===== RESPONSIVE WIDE ===== */
+html[data-winwide="1"] .app { padding: 14px 20px calc(84px + env(safe-area-inset-bottom)); }
+html[data-winwide="1"] .dungeon-map { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+html[data-winwide="1"] .gate-card { grid-column: span 2; height: 220px; }
+html[data-winwide="1"] .gate-card.featured { grid-column: span 3; height: 220px; }
+html[data-winwide="1"] .gate-card.wide-half { grid-column: span 3; height: 220px; }
+html[data-winwide="1"] .raid-overlay { align-items: center; padding: 20px; }
+html[data-winwide="1"] .raid-sheet { border-radius: 20px; border: 1.5px solid var(--el-border, #38bdf8); }
+html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 </style>
 </head>
 <body>
-
-<div class="wrap">
-  <div class="sys-banner">
-    <span><b>[SYSTEM]</b> 2027 플레이어 성장 창 활성화</span>
-    <span id="heroDateBadge">2027 D-1</span>
-  </div>
-
-  <!-- STATUS WINDOW -->
-  <header class="status-win">
-    <div class="sw-top">
-      <div>
-        <h1 class="sw-title">플레이어 상태창</h1>
-        <p class="sw-sub">일일 퀘스트 → B급 게이트(3개월) → S급 보스(1년)</p>
+<div class="app">
+  <!-- HERO STATUS HEADER -->
+  <header class="hero">
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="hero-bg"></div>
+    <div class="hero-scrim"></div>
+    <div class="hero-inner">
+      <div class="hero-top">
+        <div class="lv-wrap">
+          <span class="hero-lv" id="heroLv">LV.1</span>
+          <span class="rank-badge" id="hunterRank">E급 헌터</span>
+        </div>
+        <span class="date-pill" id="heroDateBadge">2027 D-1</span>
       </div>
-      <div class="rank-badge" id="hunterRank">E급 헌터</div>
-    </div>
-
-    <div class="xp-wrap">
-      <div class="xp-top">
-        <span class="xp-lv" id="heroLv">LV.1</span>
-        <span class="xp-val" id="heroXp">0 / 500 XP</span>
+      <div class="xp-row">
+        <span>EXP</span>
+        <span id="heroXp">0 / 500 XP (누적 0)</span>
       </div>
-      <div class="xp-track"><div class="xp-fill" id="heroXpFill" style="width:0%"></div></div>
-    </div>
-
-    <div class="stat-row">
-      <div class="stat-box"><div class="stat-k">BODY</div><div class="stat-v" id="stBody">10</div><div class="stat-n">체력</div></div>
-      <div class="stat-box"><div class="stat-k">STUDY</div><div class="stat-v" id="stStudy">10</div><div class="stat-n">공부</div></div>
-      <div class="stat-box"><div class="stat-k">LANG</div><div class="stat-v" id="stLang">10</div><div class="stat-n">언어</div></div>
-      <div class="stat-box"><div class="stat-k">HOBBY</div><div class="stat-v" id="stHobby">10</div><div class="stat-n">취미</div></div>
-      <div class="stat-box"><div class="stat-k">MONEY</div><div class="stat-v" id="stMoney">10</div><div class="stat-n">자산</div></div>
-    </div>
-
-    <div class="hero-stats">
-      <div class="hstat"><div class="hstat-label">오늘 일일 퀘스트</div><div class="hstat-val" id="statToday">0/8</div></div>
-      <div class="hstat"><div class="hstat-label">게이트 · 보스</div><div class="hstat-val" id="statBoss">0/0</div></div>
-      <div class="hstat"><div class="hstat-label" id="statNetLabel">이달 골드</div><div class="hstat-val" id="statNet">0원</div></div>
+      <div class="xp-bar"><i id="heroXpFill"></i></div>
+      <div class="stats-strip">
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#f97316"></i>PSY</div><div class="v" id="stPsy">10</div></div>
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#38bdf8"></i>STD</div><div class="v" id="stStd">10</div></div>
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#a78bfa"></i>LNG</div><div class="v" id="stLng">10</div></div>
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#2dd4bf"></i>MNY</div><div class="v" id="stMny">10</div></div>
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#fbbf24"></i>HBY</div><div class="v" id="stHby">10</div></div>
+      </div>
+      <div class="hero-meta">
+        <div class="hm"><span>일일</span><b id="statToday">0/7</b></div>
+        <div class="hm"><span>던전</span><b id="statBoss">0/10</b></div>
+        <div class="hm"><span>잔액</span><b id="statBalance">0원</b></div>
+      </div>
     </div>
   </header>
 
-  <!-- TAB 1: DAILY QUESTS -->
-  <section class="panel active" id="panel-daily">
+  <!-- TAB 1: 5-DUNGEON WORLD MAP (DEFAULT SCREEN!) -->
+  <section class="panel active" id="panel-goals">
+    <div class="map-head">
+      <h2 class="map-title">[월드맵] 5대 원소 던전 — 탭하여 입장</h2>
+      <span class="map-sub" id="goalCountMeta">0/10 토벌</span>
+    </div>
+    <div class="dungeon-map" id="dungeonMap"></div>
+    <div class="map-actions">
+      <button type="button" class="ghost-bar-btn" id="btnOpenAddModal">+ 새 커스텀 보스 소환</button>
+    </div>
+  </section>
+
+  <!-- TAB 2: DAILY QUESTS -->
+  <section class="panel" id="panel-daily">
     <div class="section-head">
       <h2 class="section-title" id="dailyDateHeading">[일일 퀘스트] 오늘의 수련</h2>
       <span class="streak-chip" id="streakChip">연속 0일</span>
     </div>
-    <p style="margin:-4px 2px 10px;font-size:12px;color:#93C5FD;">사소한 퀘스트를 매일 클리어하면 <strong>스탯 + XP</strong>가 쌓여요. 올클리어 시 보너스 <strong>+30 XP</strong>!</p>
     <div class="date-strip" id="dateStrip"></div>
-
     <div class="card">
-      <div class="daily-summary">
-        <div style="font-size:14px; font-weight:800; color:#FFFFFF;" id="dailyRatioText">0 / 8 완료</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <div style="font-size:14.5px;font-weight:800;color:#fff;" id="dailyRatioText">0 / 7 완료</div>
         <div class="section-meta" id="dailyPctText">0% · +10 XP/개</div>
       </div>
-      <div class="prog"><i id="dailyProgFill" style="width:0%;background:linear-gradient(90deg,#0284C7,#38BDF8)"></i></div>
+      <div class="prog"><i id="dailyProgFill" style="width:0%;background:linear-gradient(90deg,#0284c7,#38bdf8)"></i></div>
       <div id="dailyList"></div>
-      <div class="wave-clear-banner" id="waveBanner">[알림] 일일 퀘스트 전부 완료! 보상 +30 XP 지급</div>
+      <div class="wave-clear-banner" id="waveBanner">[알림] 일일 퀘스트 올클리어! 보상 +30 XP 지급</div>
     </div>
-
-    <div class="card" style="margin-top:12px;">
-      <div class="section-title" style="margin-bottom:10px;">일일 퀘스트 추가</div>
+    <div class="card" style="margin-top:10px;">
+      <div class="section-title" style="margin-bottom:8px;">일일 퀘스트 추가</div>
       <div class="inline-form">
-        <div class="row-2" style="grid-template-columns:1fr 120px;">
-          <input id="newDailyTitle" type="text" placeholder="예: 독서 10분 / 스트레칭 10분">
+        <div class="row-2" style="grid-template-columns:1fr 122px;">
+          <input id="newDailyTitle" type="text" placeholder="예: 스트레칭 10분">
           <select id="newDailyCat">
-            <option value="BODY">BODY · 체력</option>
-            <option value="STUDY">STUDY · 공부</option>
-            <option value="LANG">LANG · 언어</option>
-            <option value="HOBBY">HOBBY · 취미</option>
-            <option value="MONEY">MONEY · 자산</option>
+            <option value="PSY">PSY · 화염</option>
+            <option value="STD">STD · 뇌전</option>
+            <option value="LNG">LNG · 폭풍</option>
+            <option value="MNY">MNY · 심해</option>
+            <option value="HBY">HBY · 황금</option>
           </select>
         </div>
         <button class="btn btn-ghost" id="btnAddDaily" type="button">일일 퀘스트 등록</button>
@@ -604,266 +982,204 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
     </div>
   </section>
 
-  <!-- TAB 2: GATES / BOSSES -->
-  <section class="panel" id="panel-goals">
-    <div class="tier-legend">
-      <span class="tbadge minion">일일 (+10)</span>
-      <span class="tbadge mid">B급 게이트 (+1,000)</span>
-      <span class="tbadge ranka">A급 게이트 (+3,000)</span>
-      <span class="tbadge boss">S급 보스 (+5,000)</span>
-    </div>
-
-    <div class="section-head">
-      <h2 class="section-title">챕터 던전 (3개월 → 1년)</h2>
-      <span class="section-meta" id="goalCountMeta">0/0 클리어</span>
-    </div>
-    <div class="grid-2" id="goalsGrid"></div>
-
-    <div class="section-head">
-      <h2 class="section-title">분기별 스페셜 게이트 (Q1~Q4)</h2>
-      <span class="section-meta" id="qDoneCount">0/4</span>
-    </div>
-    <div class="quarter-grid" id="quarterGrid"></div>
-
-    <div class="card" style="margin-top:12px;">
-      <div class="section-title" style="margin-bottom:10px;">새 게이트 / 보스 등록</div>
-      <div class="inline-form">
-        <div class="row-2">
-          <select id="newGoalCat">
-            <option value="body">BODY · 체력/건강</option>
-            <option value="career">STUDY · 공부/자격</option>
-            <option value="lang">LANG · 언어</option>
-            <option value="hobby">HOBBY · 취미/AI</option>
-            <option value="money">MONEY · 자산/재테크</option>
-          </select>
-          <select id="newGoalTier">
-            <option value="mid">B급 게이트 (+1,000 XP)</option>
-            <option value="ranka">A급 게이트 (+3,000 XP)</option>
-            <option value="boss">S급 보스 (+5,000 XP)</option>
-          </select>
-        </div>
-        <input id="newGoalTitle" type="text" placeholder="목표 제목 (예: 3개월 뒤 5km 완주)">
-        <input id="newGoalNote" type="text" placeholder="변화 기준 메모 (선택)">
-        <button class="btn" id="btnAddGoal" type="button">게이트 등록하기</button>
-      </div>
-    </div>
-
-    <div class="row-2" style="margin-top:10px;">
-      <a class="btn btn-ghost btn-sm" id="btnExportJson" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">세이브 백업 (.json)</a>
-      <label class="btn btn-ghost btn-sm" style="display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0;">
-        세이브 불러오기
-        <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;">
-      </label>
-    </div>
-  </section>
-
-  <!-- TAB 3: DIARY -->
+  <!-- TAB 3: HUNTER LOG (DIARY) -->
   <section class="panel" id="panel-diary">
     <div class="section-head">
-      <h2 class="section-title">[기록] 헌터 일지</h2>
-      <span class="section-meta" id="diaryCountMeta">0일 기록</span>
+      <h2 class="section-title">[헌터일지] 하루 기록 (+20 XP)</h2>
+      <span class="section-meta" id="diaryCountMeta">총 0편</span>
     </div>
-
-    <div class="card">
-      <div class="inline-form">
-        <div class="row-2" style="grid-template-columns: 1fr auto;">
-          <input id="diaryDate" type="date">
-          <button class="btn btn-ghost btn-sm" id="btnDiaryToday" type="button">오늘</button>
+    <div class="two-col">
+      <div class="card" style="margin-bottom:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <input id="diaryDateInput" type="date" style="max-width:165px;">
+          <span class="section-meta">컨디션 선택</span>
         </div>
         <div class="mood-row" id="moodRow">
-          <button type="button" class="mood-btn" data-mood="🔥"><span class="em">🔥</span><span>각성</span></button>
-          <button type="button" class="mood-btn" data-mood="😊"><span class="em">😊</span><span>양호</span></button>
-          <button type="button" class="mood-btn" data-mood="😐"><span class="em">😐</span><span>평온</span></button>
-          <button type="button" class="mood-btn" data-mood="😮‍💨"><span class="em">😮‍💨</span><span>피로</span></button>
-          <button type="button" class="mood-btn" data-mood="🌧️"><span class="em">🌧️</span><span>저하</span></button>
+          <button type="button" class="mood-btn" data-mood="🔥">🔥</button>
+          <button type="button" class="mood-btn" data-mood="😄">😄</button>
+          <button type="button" class="mood-btn" data-mood="🙂">🙂</button>
+          <button type="button" class="mood-btn" data-mood="😮‍💨">😮‍💨</button>
+          <button type="button" class="mood-btn" data-mood="😵">😵</button>
         </div>
-        <input id="diaryGood" type="text" placeholder="오늘 클리어한 한 줄 (예: 운동 30분 완료)">
-        <textarea id="diaryBody" placeholder="오늘 겪은 변화, 내일 공략할 퀘스트를 자유롭게 기록하세요."></textarea>
-        <div class="row-2">
-          <button class="btn btn-ghost" id="btnDiaryDel" type="button">기록 삭제</button>
-          <button class="btn" id="btnDiarySave" type="button">일지 저장 (+20 XP)</button>
+        <div class="inline-form">
+          <input id="diaryGood" type="text" placeholder="오늘 잘한 일 / 클리어한 것 한 줄">
+          <textarea id="diaryBody" placeholder="오늘 어땠는지 자유롭게 기록해 주세요."></textarea>
+          <button type="button" class="btn" id="btnSaveDiary">헌터일지 저장</button>
         </div>
       </div>
-    </div>
-
-    <div class="card" style="margin-top:12px;">
-      <div class="section-title" style="margin-bottom:6px;">누적 헌터 일지</div>
-      <div id="diaryList"></div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:8px;">최근 기록</div>
+        <div id="diaryList"></div>
+      </div>
     </div>
   </section>
 
-  <!-- TAB 4: LEDGER -->
+  <!-- TAB 4: GOLD LEDGER -->
   <section class="panel" id="panel-ledger">
-    <div class="month-nav">
-      <button class="month-btn" id="prevMonth" type="button" aria-label="이전 달">‹</button>
-      <div class="month-label" id="monthLabel">2027.01</div>
-      <button class="month-btn" id="nextMonth" type="button" aria-label="다음 달">›</button>
+    <div class="ym-bar">
+      <button type="button" class="ym-btn" id="ymPrev">‹</button>
+      <div class="ym-label" id="ymLabel">2027-01</div>
+      <button type="button" class="ym-btn" id="ymNext">›</button>
     </div>
-
-    <div class="ledger-summary">
-      <div class="lsum inc"><div class="lsum-lbl">총 수입</div><div class="lsum-val" id="sumIncome">0원</div></div>
-      <div class="lsum exp"><div class="lsum-lbl">총 지출</div><div class="lsum-val" id="sumExpense">0원</div></div>
-      <div class="lsum net"><div class="lsum-lbl">순수익</div><div class="lsum-val" id="sumNet">0원</div></div>
+    <div class="sum-grid">
+      <div class="sum-box"><div class="lbl">수입</div><div class="val inc" id="sumInc">0</div></div>
+      <div class="sum-box"><div class="lbl">지출</div><div class="val exp" id="sumExp">0</div></div>
+      <div class="sum-box"><div class="lbl">잔액</div><div class="val net" id="sumNet">0</div></div>
     </div>
-
-    <div class="grid-2">
-      <div class="card">
-        <div class="section-title" style="margin-bottom:10px;">골드(수입·지출) 기록</div>
+    <div class="two-col">
+      <div class="card" style="margin-bottom:10px;">
+        <div class="section-title" style="margin-bottom:8px;">[골드장부] 수입 · 지출 기록</div>
+        <div class="seg">
+          <button type="button" class="active exp" data-txtype="exp">지출 (-)</button>
+          <button type="button" data-txtype="inc">수입 (+)</button>
+        </div>
         <div class="inline-form">
-          <div class="seg">
-            <button type="button" id="typeExp" class="active exp">지출</button>
-            <button type="button" id="typeInc">수입</button>
-          </div>
-          <div class="row-2">
-            <input id="txAmount" type="number" inputmode="numeric" placeholder="금액 (원)">
-            <select id="txCat"></select>
-          </div>
           <div class="row-2">
             <input id="txDate" type="date">
-            <input id="txMemo" type="text" placeholder="메모 (예: 국밥, 월급)">
+            <select id="txCat"></select>
           </div>
-          <button class="btn" id="btnAddTx" type="button">장부에 기록</button>
+          <input id="txAmount" type="number" inputmode="numeric" placeholder="금액 (원)">
+          <input id="txMemo" type="text" placeholder="메모 (예: 월급 / 저녁식사)">
+          <button type="button" class="btn" id="btnAddTx">장부에 기록</button>
         </div>
       </div>
-
-      <div class="card">
-        <div class="section-title" style="margin-bottom:10px;">지출 카테고리 비율</div>
+      <div class="card" style="margin-bottom:10px;">
+        <div class="section-title" style="margin-bottom:8px;">카테고리별 지출</div>
         <div id="catBars"></div>
+        <div class="section-title" style="margin:14px 0 6px;">이달 내역</div>
+        <div id="txList"></div>
       </div>
     </div>
-
-    <div class="card" style="margin-top:12px;">
-      <div class="section-head" style="margin:0 0 8px;">
-        <h3 class="section-title">이달 내역</h3>
-        <span class="section-meta" id="txCount">0건</span>
+    <div class="card">
+      <div class="section-title" style="margin-bottom:4px;">세이브 데이터 관리</div>
+      <div class="section-meta">체크·일기·가계부는 기기에 자동 저장돼요. 가끔 백업 파일만 받아 두시면 안전해요!</div>
+      <div class="backup-row">
+        <button type="button" class="btn btn-ghost" id="btnExport">세이브 백업 (.json)</button>
+        <label class="file-label" for="importFile">세이브 불러오기</label>
+        <input id="importFile" type="file" accept="application/json" style="display:none;">
       </div>
-      <div id="txList"></div>
-    </div>
-
-    <div class="notice-box">
-      <strong>저장 방식 안내:</strong> 이 페이지에서 입력한 일일 퀘스트·게이트·헌터 일지·골드 장부·XP 데이터는
-      <strong>이 브라우저의 localStorage에만</strong> 저장돼요. GitHub를 포함한 어떤 서버로도 전송되지 않아요.
-      다른 사람이 이 주소를 열면 아무 기록도 없는 <strong>0 XP · 0원 기본 화면</strong>만 보여요.
-      기기를 바꾸거나 브라우저 데이터를 지우기 전에는 <strong>세이브 백업 (.json)</strong>으로 파일을 받아 두고,
-      새 기기에서 <strong>세이브 불러오기</strong>로 그대로 옮길 수 있어요.
     </div>
   </section>
 </div>
 
-<!-- Bottom Navigation -->
+<!-- FULL-SCREEN DUNGEON RAID MODAL -->
+<div class="raid-overlay" id="raidOverlay" aria-hidden="true">
+  <div class="raid-sheet" id="raidSheet">
+    <div class="raid-banner">
+      <img id="raidImg" src="" alt="던전 보스">
+      <div class="raid-banner-scrim"></div>
+      <button type="button" class="raid-back" id="raidClose">← 월드맵</button>
+      <span class="raid-rank-tag" id="raidRankTag"></span>
+      <div class="raid-head-text">
+        <div class="raid-sub" id="raidSub"></div>
+        <h3 class="raid-title" id="raidTitle"></h3>
+      </div>
+    </div>
+    <div class="raid-inner">
+      <div class="boss-hp-box">
+        <div class="boss-hp-top">
+          <span id="raidHpLabel">BOSS HP</span>
+          <span id="raidHpPct" style="font-family:var(--font-mono);color:#fca5a5;">100%</span>
+        </div>
+        <div class="boss-hp-track" id="raidHpTrack"><i id="raidHpFill" style="width:100%"></i></div>
+      </div>
+      <div id="raidMissions"></div>
+      <div class="raid-footer">
+        <button type="button" class="btn btn-ghost" id="raidGoDaily">이 던전 일일 퀘스트 →</button>
+        <button type="button" class="btn" id="raidAddHere">+ 보스 추가</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD CUSTOM BOSS MODAL -->
+<div class="modal-bg" id="addModal">
+  <div class="modal-box">
+    <div class="section-head" style="margin-top:0;">
+      <h3 class="section-title">새 커스텀 보스 소환</h3>
+      <button type="button" class="mini-del" id="btnCloseAddModal">×</button>
+    </div>
+    <div class="inline-form">
+      <div class="row-2">
+        <select id="newGoalCat">
+          <option value="body">🔥 화염 · PSY</option>
+          <option value="career">⚡ 뇌전 · STD</option>
+          <option value="lang">🌪️ 폭풍 · LNG</option>
+          <option value="money">🌊 심해 · MNY</option>
+          <option value="hobby">🏔️ 황금 · HBY</option>
+        </select>
+        <select id="newGoalTier">
+          <option value="mid">B급 게이트 (+1,000 XP)</option>
+          <option value="boss">S급 보스 (+5,000 XP)</option>
+        </select>
+      </div>
+      <input id="newGoalTitle" type="text" placeholder="목표 제목 (예: 5km 러닝 완주)">
+      <input id="newGoalNote" type="text" placeholder="달성 기준 메모 (선택)">
+      <button type="button" class="btn" id="btnAddGoal">게이트 소환하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
 <nav class="nav">
   <div class="nav-inner">
-    <button class="nav-btn active" type="button" data-tab="daily">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.3 2.4 2.4 4.8-5"/></svg>
+    <button class="nav-btn active" type="button" data-tab="goals">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M12 22V12"/><path d="M21 7l-9 5-9-5"/></svg>
+      <span>던전</span>
+    </button>
+    <button class="nav-btn" type="button" data-tab="daily">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.3 2.4 2.4 4.8-5"/></svg>
       <span>일일퀘스트</span>
     </button>
-    <button class="nav-btn" type="button" data-tab="goals">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
-      <span>게이트</span>
-    </button>
     <button class="nav-btn" type="button" data-tab="diary">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
       <span>헌터일지</span>
     </button>
     <button class="nav-btn" type="button" data-tab="ledger">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14" r="1"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
       <span>골드장부</span>
     </button>
   </div>
 </nav>
 
-<div class="sheet-bg" id="sheetBg">
-  <div class="sheet">
-    <h3 id="sheetTitle">분기 게이트 수정</h3>
-    <input id="sheetInput" type="text" placeholder="목표를 입력해 주세요">
-    <div class="sheet-actions">
-      <button class="btn btn-ghost" id="sheetCancel" type="button">취소</button>
-      <button class="btn" id="sheetSave" type="button">저장</button>
-    </div>
-  </div>
-</div>
-
 <div class="toast" id="toast"></div>
 
 <script>
 (function () {
-  // Wide-layout watcher (>=720px): 2-column grids on desktop, 1-column on mobile
-  const wideQuery = window.matchMedia("(min-width: 720px)");
-  function syncWideLayout() { document.documentElement.setAttribute("data-winwide", wideQuery.matches ? "1" : "0"); }
-  syncWideLayout();
-  if (wideQuery.addEventListener) wideQuery.addEventListener("change", syncWideLayout);
-  else if (wideQuery.addListener) wideQuery.addListener(syncWideLayout);
-
   const CATS = [
-    { key: "body",   stat: "BODY",  label: "BODY 던전 · 체력 · 건강",      color: "#34D399", hint: "일일 퀘스트: 운동 30분" },
-    { key: "career", stat: "STUDY", label: "STUDY 던전 · 공부 · 자격",     color: "#38BDF8", hint: "일일 퀘스트: 자격증 30분 · 독서 10분" },
-    { key: "lang",   stat: "LANG",  label: "LANG 던전 · 언어",            color: "#A78BFA", hint: "일일 퀘스트: 영어·일본어 15분" },
-    { key: "hobby",  stat: "HOBBY", label: "HOBBY 던전 · 취미 · AI창작",   color: "#FBBF24", hint: "일일 퀘스트: 기타 10분 · AI 10분" },
-    { key: "money",  stat: "MONEY", label: "MONEY 던전 · 자산 · 재테크",   color: "#22D3EE", hint: "일일 퀘스트: 지출 기록" }
+    { key: "body",   stat: "PSY", element: "🔥 화염", name: "화염의 성",   bossAlias: "마그마 기사",    img: "assets/boss-fire.jpg",    color: "#fb923c", border: "rgba(249,115,22,0.75)", glow: "rgba(249,115,22,0.28)", hint: "운동 30분",             wideClass: "" },
+    { key: "career", stat: "STD", element: "⚡ 뇌전", name: "뇌전의 서고", bossAlias: "아케인 골렘",    img: "assets/boss-thunder.jpg", color: "#38bdf8", border: "rgba(56,189,248,0.75)", glow: "rgba(56,189,248,0.28)", hint: "자격증 30분 · 독서 10분", wideClass: "" },
+    { key: "lang",   stat: "LNG", element: "🌪️ 폭풍", name: "폭풍의 제단", bossAlias: "천공의 용",      img: "assets/boss-wind.jpg",    color: "#a78bfa", border: "rgba(167,139,250,0.75)", glow: "rgba(167,139,250,0.28)", hint: "영어·일본어 15분",       wideClass: "" },
+    { key: "money",  stat: "MNY", element: "🌊 심해", name: "심해의 금고", bossAlias: "빙하 리바이어던", img: "assets/boss-water.jpg",   color: "#2dd4bf", border: "rgba(45,212,191,0.82)", glow: "rgba(45,212,191,0.30)", hint: "오늘 지출 기록",         wideClass: "wide-half" },
+    { key: "hobby",  stat: "HBY", element: "🏔️ 황금", name: "황금의 동굴", bossAlias: "수정 수호자",    img: "assets/boss-earth.jpg",   color: "#fbbf24", border: "rgba(251,191,36,0.75)", glow: "rgba(251,191,36,0.26)", hint: "기타 10분 연습",         wideClass: "featured" }
   ];
 
-  // B급 게이트 (+1,000 XP) · A급 게이트 (+3,000 XP) · S급 보스 (+5,000 XP)
+  // Exactly 5 Dungeons × 2 Missions = 10 Total (30,000 XP -> LV.61 그림자 군주!)
   const DEFAULT_BOSSES = [
-    { id: "b_body_mid",   cat: "body",   tier: "mid",  xp: 1000, title: "1차 체중·체형 변화 달성", note: "3개월 체크 · 컨디션 관리 + 수면·회복 유지" },
-    { id: "b_body_final", cat: "body",   tier: "boss", xp: 5000, title: "목표 체중 안정권 안착", note: "1년 최종 · 꾸준히 내려온 몸 안정 유지" },
+    { id: "b_body_mid",   cat: "body",   tier: "mid",  xp: 1000, title: "1차 감량 목표 돌파", note: "3개월 체크 · 중간 점검" },
+    { id: "b_body_final", cat: "body",   tier: "boss", xp: 5000, title: "최종 체중 목표 달성", note: "1년 최종 · 적정 체중 완성" },
 
-    { id: "b_car_mid",    cat: "career", tier: "mid",  xp: 1000, title: "전기기술사 30분 루틴 완성", note: "1~4월 · 누적 45시간+ 기초 다지기" },
     { id: "b_car_mid2",   cat: "career", tier: "mid",  xp: 1000, title: "위험물기능장 82회 필기 합격", note: "5~6월 · 응시자격·서류 확정 후 기출 2회독" },
-    { id: "b_car_final",  cat: "career", tier: "boss", xp: 5000, title: "위험물기능장 82회 실기 최종 합격", note: "8/28 실기 · 9/30 발표 · STUDY 던전 최종 보스" },
+    { id: "b_car_final",  cat: "career", tier: "boss", xp: 5000, title: "위험물기능장 82회 실기 최종 합격", note: "실기 합격 · 자격 수당 확보" },
 
-    { id: "b_lang_mid1",  cat: "lang",   tier: "mid",  xp: 1000, title: "영어 1분 답변 & 일본어 기본 회화", note: "3개월 체크 · 상반기 오픽 IH 감각 상승" },
-    { id: "b_lang_mid2",  cat: "lang",   tier: "mid",  xp: 1000, title: "영어 오픽(OPIc) IH 취득", note: "6개월 체크 · 상반기 핵심 게이트" },
+    { id: "b_lang_mid2",  cat: "lang",   tier: "mid",  xp: 1000, title: "영어 오픽(OPIc) IH 취득", note: "상반기 핵심 게이트" },
     { id: "b_lang_final", cat: "lang",   tier: "boss", xp: 5000, title: "오픽 IH + 일본어 JLPT N2 합격", note: "1년 최종 · 이중 언어 스펙 완성" },
 
     { id: "b_hob_mid1",   cat: "hobby",  tier: "mid",  xp: 1000, title: "기타 1절 & 사진 40장", note: "3개월 체크 · 손에 익는 변화 구간" },
-    { id: "b_hob_mid2",   cat: "hobby",  tier: "mid",  xp: 1000, title: "AI 생활 도구 1개 완성", note: "3개월 체크 · 기획 → 제작 → 실사용" },
-    { id: "b_hob_final",  cat: "hobby",  tier: "boss", xp: 5000, title: "기타 1곡 완주 + 연말 포토북 + 나만의 앱/웹", note: "1년 최종 · 결과물이 남는 한 해" },
+    { id: "b_hob_final",  cat: "hobby",  tier: "boss", xp: 5000, title: "기타 1곡 완주 + 연말 포토북", note: "1년 최종 · 결과물이 남는 한 해" },
 
-    { id: "b_mon_mid",    cat: "money",  tier: "mid",  xp: 1000, title: "고정비·구독·연말정산 & 3개월 가계부", note: "3개월 체크 · 고정비·구독 누수 완전 파악" },
-    { id: "b_mon_mid2",   cat: "money",  tier: "mid",  xp: 1000, title: "상반기 자산 절반 돌파", note: "6개월 체크 · 투자 원칙 유지하며 우상향" },
-    { id: "b_mon_final",  cat: "money",  tier: "boss", xp: 5000, title: "2027 목표 순자산 달성!", note: "1년 최종 · MONEY 던전 최종 보스" }
-  ];
-
-  const QUARTERS = [
-    {
-      key: "q1", label: "Q1 · 1~3월", title: "일본어 공부 → 일본 가서 프리토킹",
-      stages: [
-        { id: "q1_mid",  tier: "mid",   xp: 1000, title: "번역기 없이 10분 현지 대화", note: "Q1 1차 게이트" },
-        { id: "q1_boss", tier: "ranka", xp: 3000, title: "일본 프리토킹 + 사진 1차 수확", note: "Q1 클리어" }
-      ]
-    },
-    {
-      key: "q2", label: "Q2 · 4~6월", title: "위험물기능장 취득 도전 (82회 필기)",
-      stages: [
-        { id: "q2_mid",  tier: "mid",   xp: 1000, title: "응시자격·서류 확인 & 기출 2회독", note: "Q2 1차 게이트" },
-        { id: "q2_boss", tier: "ranka", xp: 3000, title: "82회 필기 합격", note: "실기 8/28 → 9월 최종 발표" }
-      ]
-    },
-    {
-      key: "q3", label: "Q3 · 7~9월", title: "자전거 전국일주 완주",
-      stages: [
-        { id: "q3_mid",  tier: "mid",   xp: 1000, title: "100km 당일 라이딩 체력 완성", note: "Q3 1차 게이트" },
-        { id: "q3_boss", tier: "boss",  xp: 5000, title: "자전거 전국일주 완주", note: "폭염 피해 9월 추천" }
-      ]
-    },
-    {
-      key: "q4", label: "Q4 · 10~12월", title: "연말 포토북 인쇄로 피날레",
-      stages: [
-        { id: "q4_mid",  tier: "mid",   xp: 1000, title: "베스트 사진 60장 편집 & 주문", note: "Q4 1차 게이트" },
-        { id: "q4_boss", tier: "ranka", xp: 3000, title: "실물 포토북 수령 & 2027 결산", note: "Q4 피날레" }
-      ]
-    }
+    { id: "b_mon_mid2",   cat: "money",  tier: "mid",  xp: 1000, title: "상반기 목표 순자산 돌파", note: "재테크 포함 중간 체크" },
+    { id: "b_mon_final",  cat: "money",  tier: "boss", xp: 5000, title: "연간 목표 순자산 달성", note: "1년 최종 · MNY 던전 최종 보스" }
   ];
 
   const DEFAULT_MINIONS = [
-    { id: "m_workout", cat: "BODY",  title: "운동 30분" },
-    { id: "m_read",    cat: "STUDY", title: "독서 10분" },
-    { id: "m_study",   cat: "STUDY", title: "자격증 공부 30분" },
-    { id: "m_en",      cat: "LANG",  title: "영어 15분" },
-    { id: "m_jp",      cat: "LANG",  title: "일본어 15분" },
-    { id: "m_guitar",  cat: "HOBBY", title: "기타 10분 연습" },
-    { id: "m_ai",      cat: "HOBBY", title: "AI 공부 / 만들기 10분" },
-    { id: "m_money",   cat: "MONEY", title: "오늘 지출 기록" }
+    { id: "m_workout", cat: "PSY", title: "운동 30분" },
+    { id: "m_read",    cat: "STD", title: "독서 10분" },
+    { id: "m_study",   cat: "STD", title: "자격증 공부 30분" },
+    { id: "m_en",      cat: "LNG", title: "영어 15분" },
+    { id: "m_jp",      cat: "LNG", title: "일본어 15분" },
+    { id: "m_money",   cat: "MNY", title: "오늘 지출 기록" },
+    { id: "m_guitar",  cat: "HBY", title: "기타 10분 연습" }
   ];
 
   const EXP_CATS = ["식비", "카페·간식", "교통·차", "쇼핑·패션", "취미·레고", "운동·건강", "고정비·구독", "여행·놀이", "기타"];
@@ -872,23 +1188,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
   function pad(n) { return String(n).padStart(2, "0"); }
   function isoDate(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function ymKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
-  function fmtWon(n) { return (n < 0 ? "-" : "") + Math.abs(Math.round(n)).toLocaleString("ko-KR") + "원"; }
-  function fmtCompactWon(n) {
-    const sign = n < 0 ? "-" : "";
-    const abs = Math.abs(Math.round(n));
-    if (abs >= 10000000) return sign + (abs / 10000).toFixed(0) + "만";
-    if (abs >= 100000) return sign + (abs / 10000).toFixed(1).replace(/\.0$/, "") + "만";
-    return sign + abs.toLocaleString("ko-KR") + "원";
-  }
-  function toast(msg) {
-    const el = document.getElementById("toast");
-    el.textContent = msg;
-    el.classList.add("show");
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => el.classList.remove("show"), 1900);
-  }
+  function escHtml(s) { return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
   function safeJson(raw, fb) { try { return raw ? JSON.parse(raw) : fb; } catch { return fb; } }
-  function escHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
   function allKeys(prefix) {
     const out = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -897,27 +1198,36 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
     }
     return out;
   }
-  function tierLabel(t) { return t === "boss" ? "S급 보스" : t === "ranka" ? "A급 게이트" : "B급 게이트"; }
-  function tierXp(t) { return t === "boss" ? 5000 : t === "ranka" ? 3000 : 1000; }
+  function tierLabel(t) { return t === "boss" ? "S급 보스" : "B급 게이트"; }
+  function tierXp(t) { return t === "boss" ? 5000 : 1000; }
   function getRank(lv) {
     if (lv >= 60) return "그림자 군주";
-    if (lv >= 40) return "S급 헌터";
-    if (lv >= 25) return "A급 헌터";
-    if (lv >= 15) return "B급 헌터";
+    if (lv >= 45) return "S급 헌터";
+    if (lv >= 30) return "A급 헌터";
+    if (lv >= 18) return "B급 헌터";
     if (lv >= 10) return "C급 헌터";
-    if (lv >= 5)  return "D급 헌터";
+    if (lv >= 4)  return "D급 헌터";
     return "E급 헌터";
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
   }
 
   const todayObj = new Date();
   const todayStr = isoDate(todayObj);
-  let activeTab = sessionStorage.getItem("lb_tab") || "daily";
+  let activeTab = sessionStorage.getItem("lb_tab") || "goals";
   let selectedDate = sessionStorage.getItem("lb_date") || todayStr;
   let diaryDate = sessionStorage.getItem("lb_ddate") || todayStr;
-  let diaryMood = "😊";
+  let diaryMood = "";
   let viewYM = sessionStorage.getItem("lb_ym") || ymKey(todayObj);
   let txType = "exp";
-  let editQKey = null;
+  let openCatKey = null;
 
   function getBosses() { return DEFAULT_BOSSES.concat(allKeys("custom_boss:").map(k => safeJson(localStorage.getItem(k), null)).filter(Boolean)); }
   function isBossDone(id) { return localStorage.getItem("goal_done:" + id) === "1"; }
@@ -930,49 +1240,40 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
       .filter(d => d.body || d.good || d.mood)
       .sort((a, b) => b.date.localeCompare(a.date));
   }
-  function getQuarterTitle(q) { return localStorage.getItem("q_title:" + q.key) || q.title; }
 
   function calcStatsAndXp() {
     let xp = 0;
-    const stats = { BODY: 10, STUDY: 10, LANG: 10, HOBBY: 10, MONEY: 10 };
+    const stats = { PSY: 10, STD: 10, LNG: 10, MNY: 10, HBY: 10 };
     const minions = getMinions();
-    const minMap = {};
-    minions.forEach(m => { minMap[m.id] = m; });
+    const mMap = {};
+    minions.forEach(m => { mMap[m.id] = m.cat || "STD"; });
 
     const dayHits = {};
     allKeys("daily:").forEach(k => {
       if (localStorage.getItem(k) === "1") {
         xp += 10;
         const parts = k.split(":");
-        if (parts.length >= 3) {
-          dayHits[parts[1]] = (dayHits[parts[1]] || 0) + 1;
-          const m = minMap[parts[2]];
-          const st = m && m.cat && stats[m.cat] !== undefined ? m.cat : "STUDY";
-          stats[st] += 1;
-        }
+        const ds = parts[1];
+        const mid = parts.slice(2).join(":");
+        dayHits[ds] = (dayHits[ds] || 0) + 1;
+        const raw = mMap[mid] || "STD";
+        const st = raw;
+        if (stats[st] !== undefined) stats[st] += 1;
       }
     });
-    if (minions.length) {
-      Object.values(dayHits).forEach(cnt => { if (cnt >= minions.length) xp += 30; });
-    }
-    const catToStat = { body: "BODY", career: "STUDY", lang: "LANG", hobby: "HOBBY", money: "MONEY" };
+    Object.values(dayHits).forEach(cnt => { if (minions.length > 0 && cnt >= minions.length) xp += 30; });
+
+    const catToStat = { body: "PSY", career: "STD", lang: "LNG", money: "MNY", hobby: "HBY" };
     getBosses().forEach(b => {
       if (isBossDone(b.id)) {
         xp += (Number(b.xp) || tierXp(b.tier));
-        const st = catToStat[b.cat] || "STUDY";
+        const st = catToStat[b.cat] || "STD";
         stats[st] += b.tier === "boss" ? 25 : 8;
       }
     });
-    const qToStat = { q1: "LANG", q2: "STUDY", q3: "BODY", q4: "HOBBY" };
-    QUARTERS.forEach(q => q.stages.forEach(s => {
-      if (isBossDone(s.id)) {
-        xp += (Number(s.xp) || tierXp(s.tier));
-        stats[qToStat[q.key] || "STUDY"] += (s.tier === "boss" || s.tier === "ranka") ? 20 : 8;
-      }
-    }));
     const dLen = getDiaries().length;
     xp += dLen * 20;
-    stats.STUDY += dLen;
+    stats.STD += dLen;
     return { xp, stats };
   }
 
@@ -981,14 +1282,16 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
     const lv = Math.floor(xp / 500) + 1;
     const cur = xp % 500;
     document.getElementById("heroLv").textContent = "LV." + lv;
-    document.getElementById("hunterRank").textContent = getRank(lv);
+    const rk = document.getElementById("hunterRank");
+    rk.textContent = getRank(lv);
+    rk.classList.toggle("monarch", lv >= 60);
     document.getElementById("heroXp").textContent = cur.toLocaleString("ko-KR") + " / 500 XP (누적 " + xp.toLocaleString("ko-KR") + ")";
     document.getElementById("heroXpFill").style.width = Math.round((cur / 500) * 100) + "%";
-    document.getElementById("stBody").textContent = stats.BODY;
-    document.getElementById("stStudy").textContent = stats.STUDY;
-    document.getElementById("stLang").textContent = stats.LANG;
-    document.getElementById("stHobby").textContent = stats.HOBBY;
-    document.getElementById("stMoney").textContent = stats.MONEY;
+    document.getElementById("stPsy").textContent = stats.PSY;
+    document.getElementById("stStd").textContent = stats.STD;
+    document.getElementById("stLng").textContent = stats.LNG;
+    document.getElementById("stMny").textContent = stats.MNY;
+    document.getElementById("stHby").textContent = stats.HBY;
   }
 
   function renderHeroBadge() {
@@ -998,77 +1301,105 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
     document.getElementById("heroDateBadge").textContent = diff > 0 ? "2027 D-" + diff : "2027 DAY " + (Math.floor((today0 - target) / 86400000) + 1);
   }
 
-  function bossRowHtml(item, isCustom) {
-    const done = isBossDone(item.id);
-    const t = item.tier || "mid";
-    const xpVal = Number(item.xp) || tierXp(t);
-    return `
-      <div style="display:flex;align-items:center;">
-        <button type="button" class="check-row tier-${t} ${done ? "done" : ""}" data-gtoggle="${escHtml(item.id)}" data-tier="${t}" data-xp="${xpVal}">
-          <span class="chk"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
-          <span class="check-text">
-            <div class="check-line">
-              <span class="tbadge ${t}">${tierLabel(t)}</span>
-              <span class="check-main">${escHtml(item.title)}</span>
-            </div>
-            ${item.note ? `<div class="check-sub">${escHtml(item.note)}</div>` : ""}
-          </span>
-          <span class="xp-chip">${done ? "✓ " : "+"}${xpVal.toLocaleString("ko-KR")} XP</span>
-        </button>
-        ${isCustom ? `<button type="button" class="mini-del" data-gdel="${escHtml(item.id)}" aria-label="삭제">×</button>` : ""}
-      </div>
-    `;
-  }
-
   function renderGoals() {
-    let qCleared = 0, totalBoss = 0, doneBoss = 0;
-
     const bosses = getBosses();
-    document.getElementById("goalsGrid").innerHTML = CATS.map(c => {
+    let totalBoss = 0, doneBoss = 0;
+
+    document.getElementById("dungeonMap").innerHTML = CATS.map(c => {
       const items = bosses.filter(b => b.cat === c.key);
       const doneCnt = items.filter(b => isBossDone(b.id)).length;
+      const cleared = items.length > 0 && doneCnt === items.length;
       totalBoss += items.length;
       doneBoss += doneCnt;
       const pct = items.length ? Math.round((doneCnt / items.length) * 100) : 0;
+      const nextItem = items.find(b => !isBossDone(b.id)) || items[items.length - 1];
+      const goalPreview = nextItem ? nextItem.title : "클리어 완료";
       return `
-        <div class="card">
-          <div class="gcard-head">
-            <div class="gcard-name">${escHtml(c.label)}</div>
-            <div class="gcard-pct" style="color:${c.color}">${doneCnt}/${items.length}</div>
+        <button type="button" class="gate-card ${c.wideClass} ${cleared ? "cleared" : ""}"
+          data-open-cat="${c.key}"
+          style="--el-color:${c.color};--el-border:${c.border};--el-glow:${c.glow};">
+          <img class="gate-img" src="${c.img}" alt="${escHtml(c.name)} 보스">
+          <div class="gate-scrim"></div>
+          <div class="gate-top">
+            <span class="el-pill">${escHtml(c.element)}</span>
+            <span class="gate-cnt">${cleared ? "CLEAR" : doneCnt + "/" + items.length}</span>
           </div>
-          <button type="button" class="ch-minion-link" data-gom="daily">${escHtml(c.hint)} →</button>
-          <div class="prog"><i style="width:${pct}%;background:${c.color}"></i></div>
-          <div>${items.map(b => bossRowHtml(b, b.id.startsWith("cb_"))).join("")}</div>
-        </div>
-      `;
-    }).join("");
-
-    document.getElementById("quarterGrid").innerHTML = QUARTERS.map(q => {
-      const doneCnt = q.stages.filter(s => isBossDone(s.id)).length;
-      const cleared = doneCnt === q.stages.length;
-      if (cleared) qCleared++;
-      totalBoss += q.stages.length;
-      doneBoss += doneCnt;
-      const pct = Math.round((doneCnt / q.stages.length) * 100);
-      return `
-        <div class="qcard ${cleared ? "cleared" : ""}">
-          <div class="q-top">
-            <div>
-              <div class="q-badge">${escHtml(q.label)} · ${doneCnt}/${q.stages.length}</div>
-              <div class="q-title">${escHtml(getQuarterTitle(q))}</div>
+          <div class="gate-body">
+            <div class="gate-stat">${c.stat} · ${escHtml(c.bossAlias)}</div>
+            <div class="gate-name">${escHtml(c.name)}</div>
+            <div class="gate-goal">${escHtml(goalPreview)}</div>
+            <div class="gate-foot">
+              <div class="gate-hp"><i style="width:${pct}%"></i></div>
+              <span class="gate-enter">${cleared ? "완료 ✓" : "입장 ▸"}</span>
             </div>
-            <button type="button" class="q-edit-btn" data-qedit="${q.key}">수정</button>
           </div>
-          <div class="prog" style="margin:8px 0 7px;"><i style="width:${pct}%;background:${cleared ? "var(--green)" : "var(--cyan)"}"></i></div>
-          <div>${q.stages.map(s => bossRowHtml(s, false)).join("")}</div>
-        </div>
+        </button>
       `;
     }).join("");
 
-    document.getElementById("qDoneCount").textContent = qCleared + "/4 클리어";
-    document.getElementById("goalCountMeta").textContent = doneBoss + "/" + totalBoss + " 클리어";
+    document.getElementById("goalCountMeta").textContent = doneBoss + "/" + totalBoss + " 토벌";
     document.getElementById("statBoss").textContent = doneBoss + "/" + totalBoss;
     renderStatus();
+    if (openCatKey) renderRaidModal(openCatKey);
+  }
+
+  function renderRaidModal(catKey) {
+    const c = CATS.find(x => x.key === catKey);
+    if (!c) return;
+    openCatKey = catKey;
+    const sheet = document.getElementById("raidSheet");
+    sheet.style.setProperty("--el-color", c.color);
+    sheet.style.setProperty("--el-border", c.border);
+    sheet.style.setProperty("--el-glow", c.glow);
+
+    document.getElementById("raidImg").src = c.img;
+    document.getElementById("raidRankTag").textContent = c.element + " · " + c.stat;
+    document.getElementById("raidSub").textContent = "BOSS · " + c.bossAlias + "  |  일일 수련: " + c.hint;
+    document.getElementById("raidTitle").textContent = c.name;
+
+    const items = getBosses().filter(b => b.cat === catKey);
+    const totalXp = items.reduce((a, b) => a + (Number(b.xp) || tierXp(b.tier)), 0) || 1;
+    const doneXp = items.filter(b => isBossDone(b.id)).reduce((a, b) => a + (Number(b.xp) || tierXp(b.tier)), 0);
+    const remPct = Math.max(0, Math.round(((totalXp - doneXp) / totalXp) * 100));
+    const defeated = items.length > 0 && doneXp >= totalXp;
+
+    document.getElementById("raidHpLabel").textContent = defeated ? "🎉 보스 토벌 완료!" : "BOSS HP (남은 목표 체력)";
+    document.getElementById("raidHpPct").textContent = defeated ? "0% DEFEATED" : remPct + "%";
+    document.getElementById("raidHpPct").style.color = defeated ? "#34d399" : "#fca5a5";
+    document.getElementById("raidHpTrack").classList.toggle("defeated", defeated);
+    document.getElementById("raidHpFill").style.width = (defeated ? 100 : remPct) + "%";
+
+    document.getElementById("raidMissions").innerHTML = items.map(item => {
+      const done = isBossDone(item.id);
+      const t = item.tier || "mid";
+      const xpVal = Number(item.xp) || tierXp(t);
+      const isCustom = item.id.startsWith("cb_");
+      return `
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button type="button" class="raid-mission tier-${t} ${done ? "done" : ""}" data-gtoggle="${escHtml(item.id)}" data-tier="${t}" data-xp="${xpVal}">
+            <span class="rm-chk"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+            <span class="rm-body">
+              <span class="rm-line">
+                <span class="tbadge ${t}">${tierLabel(t)}</span>
+                <span class="rm-title">${escHtml(item.title)}</span>
+              </span>
+              ${item.note ? `<div class="rm-note">${escHtml(item.note)}</div>` : ""}
+            </span>
+            <span class="rm-xp">${done ? "✓ " : "+"}${xpVal.toLocaleString("ko-KR")}</span>
+          </button>
+          ${isCustom ? `<button type="button" class="mini-del" data-gdel="${escHtml(item.id)}" aria-label="삭제">×</button>` : ""}
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("raidOverlay").classList.add("open");
+    document.getElementById("raidOverlay").setAttribute("aria-hidden", "false");
+  }
+
+  function closeRaidModal() {
+    openCatKey = null;
+    document.getElementById("raidOverlay").classList.remove("open");
+    document.getElementById("raidOverlay").setAttribute("aria-hidden", "true");
   }
 
   function renderDaily() {
@@ -1092,11 +1423,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
     document.getElementById("waveBanner").classList.toggle("show", items.length > 0 && selDone === items.length);
 
     let streak = 0;
-    for (let back = 0; back < 365; back++) {
-      const d = new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate() - back);
-      const ok = items.some(it => isMinionDone(isoDate(d), it.id));
-      if (ok) streak++;
-      else if (back === 0) continue;
+    for (let i = 0; i < 365; i++) {
+      const d = new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate() - i);
+      if (items.some(it => isMinionDone(isoDate(d), it.id))) streak++;
+      else if (i === 0) continue;
       else break;
     }
     document.getElementById("streakChip").textContent = "연속 " + streak + "일";
@@ -1107,11 +1437,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
       const isCustom = it.id.startsWith("cd_");
       return `
         <div style="display:flex;align-items:center;">
-          <button type="button" class="check-row tier-minion ${done ? "done" : ""}" data-dtoggle="${escHtml(it.id)}">
+          <button type="button" class="check-row ${done ? "done" : ""}" data-dtoggle="${escHtml(it.id)}">
             <span class="chk"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
             <span class="check-text">
               <div class="check-line">
-                <span class="tbadge minion">${escHtml(it.cat || "STUDY")}</span>
+                <span class="tbadge minion">${escHtml(it.cat || "STD")}</span>
                 <span class="check-main">${escHtml(it.title)}</span>
               </div>
             </span>
@@ -1124,81 +1454,86 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
     renderStatus();
   }
 
-  function switchTab(tab) {
-    activeTab = tab;
-    sessionStorage.setItem("lb_tab", tab);
-    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tab));
-    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-    if (tab === "daily") renderDaily();
-    if (tab === "diary") renderDiary();
-    if (tab === "ledger") renderLedger();
-    if (tab === "goals") renderGoals();
-  }
-
-  function renderMoodBtns() { document.querySelectorAll("#moodRow .mood-btn").forEach(b => b.classList.toggle("active", b.dataset.mood === diaryMood)); }
-  function loadDiaryForm(ds) {
-    diaryDate = ds; sessionStorage.setItem("lb_ddate", ds);
-    document.getElementById("diaryDate").value = ds;
-    const saved = safeJson(localStorage.getItem("diary:" + ds), null);
-    diaryMood = saved && saved.mood ? saved.mood : "😊";
-    document.getElementById("diaryGood").value = saved && saved.good ? saved.good : "";
-    document.getElementById("diaryBody").value = saved && saved.body ? saved.body : "";
-    renderMoodBtns();
-  }
   function renderDiary() {
-    loadDiaryForm(diaryDate);
-    const list = getDiaries();
-    document.getElementById("diaryCountMeta").textContent = list.length + "일 기록";
-    document.getElementById("diaryList").innerHTML = list.length
-      ? list.map(d => `<button type="button" class="diary-item" data-dload="${escHtml(d.date)}"><div class="diary-head"><span>${escHtml(d.date)}</span><span>${escHtml(d.mood || "")}</span></div>${d.good ? `<div style="font-size:13px;font-weight:700;color:#FFFFFF;margin-bottom:2px;">✓ ${escHtml(d.good)}</div>` : ""}<div class="diary-preview">${escHtml(d.body || "(본문 없음)")}</div></button>`).join("")
-      : '<div class="empty-note">누적된 헌터 일지가 없습니다.<br>오늘 밤 첫 기록을 남겨 보세요.</div>';
+    document.getElementById("diaryDateInput").value = diaryDate;
+    const saved = safeJson(localStorage.getItem("diary:" + diaryDate), {}) || {};
+    diaryMood = saved.mood || "";
+    document.getElementById("diaryGood").value = saved.good || "";
+    document.getElementById("diaryBody").value = saved.body || "";
+    document.querySelectorAll(".mood-btn").forEach(b => b.classList.toggle("active", b.dataset.mood === diaryMood));
+
+    const logs = getDiaries();
+    document.getElementById("diaryCountMeta").textContent = "총 " + logs.length + "편";
+    document.getElementById("diaryList").innerHTML = logs.length
+      ? logs.slice(0, 20).map(l => `<div class="log-item"><div class="log-date">${escHtml(l.date)} ${escHtml(l.mood || "")}</div>${l.good ? `<div style="font-size:12.5px;font-weight:700;color:#7dd3fc;margin-top:2px;">★ ${escHtml(l.good)}</div>` : ""}${l.body ? `<div class="log-body">${escHtml(l.body)}</div>` : ""}</div>`).join("")
+      : '<div class="empty-note">첫 헌터일지를 남겨 +20 XP를 받아 보세요!</div>';
     renderStatus();
   }
 
-  function fillCatSelect() {
-    const list = txType === "exp" ? EXP_CATS : INC_CATS;
+  function fillTxCats() {
+    const list = txType === "inc" ? INC_CATS : EXP_CATS;
     document.getElementById("txCat").innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join("");
   }
+
   function renderLedger() {
-    document.getElementById("monthLabel").textContent = viewYM.replace("-", ".");
-    const monthTxs = getTxs().filter(t => t.date.startsWith(viewYM)).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-    let inc = 0, exp = 0; const byCat = {};
-    monthTxs.forEach(t => { const amt = Number(t.amount) || 0; if (t.type === "inc") inc += amt; else { exp += amt; byCat[t.cat] = (byCat[t.cat] || 0) + amt; } });
+    document.getElementById("ymLabel").textContent = viewYM;
+    document.getElementById("txDate").value = document.getElementById("txDate").value || todayStr;
+    fillTxCats();
+
+    const monthTxs = getTxs().filter(t => t.date.startsWith(viewYM)).sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
+    const inc = monthTxs.filter(t => t.type === "inc").reduce((a, b) => a + Number(b.amount || 0), 0);
+    const exp = monthTxs.filter(t => t.type === "exp").reduce((a, b) => a + Number(b.amount || 0), 0);
     const net = inc - exp;
-    document.getElementById("sumIncome").textContent = fmtCompactWon(inc);
-    document.getElementById("sumExpense").textContent = fmtCompactWon(exp);
-    document.getElementById("sumNet").textContent = fmtCompactWon(net);
-    document.getElementById("statNet").textContent = fmtCompactWon(net);
-    document.getElementById("statNetLabel").textContent = viewYM.slice(5) + "월 잔액";
-    document.getElementById("txCount").textContent = monthTxs.length + "건";
-    const barEntries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
-    document.getElementById("catBars").innerHTML = barEntries.length
-      ? barEntries.map(([cat, amt]) => {
-          const pct = exp ? Math.round((amt / exp) * 100) : 0;
-          return `<div class="bar-row"><div class="bar-top"><span>${escHtml(cat)}</span><span style="font-family:var(--font-mono);font-size:12px;">${fmtWon(amt)} · ${pct}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
-        }).join("")
+
+    document.getElementById("sumInc").textContent = inc.toLocaleString("ko-KR");
+    document.getElementById("sumExp").textContent = exp.toLocaleString("ko-KR");
+    document.getElementById("sumNet").textContent = (net >= 0 ? "+" : "") + net.toLocaleString("ko-KR");
+    document.getElementById("statBalance").textContent = (net >= 0 ? "+" : "") + net.toLocaleString("ko-KR") + "원";
+
+    const byCat = {};
+    monthTxs.filter(t => t.type === "exp").forEach(t => { byCat[t.cat || "기타"] = (byCat[t.cat || "기타"] || 0) + Number(t.amount || 0); });
+    const rows = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    const maxV = rows.length ? rows[0][1] : 1;
+    document.getElementById("catBars").innerHTML = rows.length
+      ? rows.map(([k, v]) => `<div class="cat-bar-row"><span>${escHtml(k)}</span><div class="cat-bar-track"><i style="width:${Math.round((v / maxV) * 100)}%"></i></div><span style="text-align:right;font-family:var(--font-mono);">${v.toLocaleString("ko-KR")}</span></div>`).join("")
       : '<div class="empty-note">아직 지출 기록이 없어요.</div>';
+
     document.getElementById("txList").innerHTML = monthTxs.length
       ? monthTxs.map(t => `<div class="tx-row"><div class="tx-main"><div class="tx-title">${escHtml(t.memo || t.cat)}</div><div class="tx-meta">${escHtml(t.date)} · ${escHtml(t.cat)}</div></div><div class="tx-amt ${t.type}">${t.type === "inc" ? "+" : "-"}${Number(t.amount).toLocaleString("ko-KR")}원</div><button type="button" class="mini-del" data-txdel="${escHtml(t.id)}" aria-label="삭제">×</button></div>`).join("")
       : '<div class="empty-note">이달 내역이 아직 비어 있어요.</div>';
   }
 
-  // Events
-  document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+  function switchTab(tab) {
+    activeTab = tab;
+    sessionStorage.setItem("lb_tab", tab);
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tab));
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    if (tab === "goals") renderGoals();
+    if (tab === "daily") renderDaily();
+    if (tab === "diary") renderDiary();
+    if (tab === "ledger") renderLedger();
+  }
 
-  document.getElementById("panel-goals").addEventListener("click", e => {
-    const goM = e.target.closest("[data-gom]");
-    if (goM) { switchTab(goM.dataset.gom); return; }
-    const qEdit = e.target.closest("[data-qedit]");
-    if (qEdit) {
-      editQKey = qEdit.dataset.qedit;
-      const q = QUARTERS.find(x => x.key === editQKey);
-      document.getElementById("sheetTitle").textContent = q.label + " 게이트 제목 수정";
-      document.getElementById("sheetInput").value = getQuarterTitle(q);
-      document.getElementById("sheetBg").classList.add("open");
-      setTimeout(() => document.getElementById("sheetInput").focus(), 50);
-      return;
-    }
+  // Events
+  document.querySelector(".nav-inner").addEventListener("click", e => {
+    const btn = e.target.closest("[data-tab]");
+    if (btn) switchTab(btn.dataset.tab);
+  });
+
+  document.getElementById("dungeonMap").addEventListener("click", e => {
+    const card = e.target.closest("[data-open-cat]");
+    if (card) renderRaidModal(card.dataset.openCat);
+  });
+
+  document.getElementById("raidClose").addEventListener("click", closeRaidModal);
+  document.getElementById("raidOverlay").addEventListener("click", e => { if (e.target.id === "raidOverlay") closeRaidModal(); });
+  document.getElementById("raidGoDaily").addEventListener("click", () => { closeRaidModal(); switchTab("daily"); });
+  document.getElementById("raidAddHere").addEventListener("click", () => {
+    if (openCatKey) document.getElementById("newGoalCat").value = openCatKey;
+    document.getElementById("addModal").classList.add("open");
+  });
+
+  document.getElementById("raidMissions").addEventListener("click", e => {
     const gTog = e.target.closest("[data-gtoggle]");
     if (gTog) {
       const id = gTog.dataset.gtoggle;
@@ -1210,8 +1545,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
       if (next) {
         const newLv = Math.floor(calcStatsAndXp().xp / 500) + 1;
         const lvTxt = newLv > prevLv ? " (LEVEL UP! → LV." + newLv + ")" : "";
-        const msgPrefix = t === "boss" ? "S급 보스 토벌! +" : t === "ranka" ? "A급 게이트 클리어! +" : "B급 게이트 클리어! +";
-        toast("[시스템] " + msgPrefix + xp.toLocaleString("ko-KR") + " XP" + lvTxt);
+        toast("[시스템] " + (t === "boss" ? "S급 보스 토벌! +" : "B급 게이트 클리어! +") + xp.toLocaleString("ko-KR") + " XP" + lvTxt);
       }
       renderGoals();
       return;
@@ -1220,19 +1554,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
     if (gDel) {
       localStorage.removeItem("custom_boss:" + gDel.dataset.gdel);
       localStorage.removeItem("goal_done:" + gDel.dataset.gdel);
-      toast("[시스템] 게이트 삭제 완료");
+      toast("[시스템] 커스텀 보스 삭제");
       renderGoals();
     }
   });
 
-  document.getElementById("sheetCancel").addEventListener("click", () => { document.getElementById("sheetBg").classList.remove("open"); editQKey = null; });
-  document.getElementById("sheetBg").addEventListener("click", e => { if (e.target.id === "sheetBg") { document.getElementById("sheetBg").classList.remove("open"); editQKey = null; } });
-  document.getElementById("sheetSave").addEventListener("click", () => {
-    const val = document.getElementById("sheetInput").value.trim();
-    if (editQKey && val) { localStorage.setItem("q_title:" + editQKey, val); toast("[시스템] 게이트 이름 갱신"); }
-    document.getElementById("sheetBg").classList.remove("open"); editQKey = null; renderGoals();
-  });
-
+  document.getElementById("btnOpenAddModal").addEventListener("click", () => document.getElementById("addModal").classList.add("open"));
+  document.getElementById("btnCloseAddModal").addEventListener("click", () => document.getElementById("addModal").classList.remove("open"));
+  document.getElementById("addModal").addEventListener("click", e => { if (e.target.id === "addModal") document.getElementById("addModal").classList.remove("open"); });
   document.getElementById("btnAddGoal").addEventListener("click", () => {
     const title = document.getElementById("newGoalTitle").value.trim();
     if (!title) { toast("목표 제목을 입력해 주세요"); return; }
@@ -1241,7 +1570,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
     const id = "cb_" + Date.now();
     localStorage.setItem("custom_boss:" + id, JSON.stringify({ id, cat, tier, xp: tierXp(tier), title, note: document.getElementById("newGoalNote").value.trim() }));
     document.getElementById("newGoalTitle").value = ""; document.getElementById("newGoalNote").value = "";
-    toast("[시스템] " + tierLabel(tier) + " 등록 완료");
+    document.getElementById("addModal").classList.remove("open");
+    toast("[시스템] " + tierLabel(tier) + " 소환 완료!");
     renderGoals();
   });
 
@@ -1255,7 +1585,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
       localStorage.setItem("daily:" + selectedDate + ":" + id, next ? "1" : "0");
       if (next) {
         const all = getMinions();
-        const cnt = all.filter(m => isMinionDone(selectedDate, m.id)).length;
+        const cnt = all.filter(it => isMinionDone(selectedDate, it.id)).length;
         toast(cnt === all.length ? "[시스템] 올클리어! 보너스 +30 XP" : "[시스템] 퀘스트 완료 +10 XP · 스탯 +1");
       }
       renderDaily();
@@ -1274,68 +1604,79 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
     renderDaily();
   });
 
-  document.getElementById("moodRow").addEventListener("click", e => { const b = e.target.closest("[data-mood]"); if (b) { diaryMood = b.dataset.mood; renderMoodBtns(); } });
-  document.getElementById("diaryDate").addEventListener("change", e => { if (e.target.value) loadDiaryForm(e.target.value); });
-  document.getElementById("btnDiaryToday").addEventListener("click", () => loadDiaryForm(todayStr));
-  document.getElementById("btnDiarySave").addEventListener("click", () => {
+  document.getElementById("diaryDateInput").addEventListener("change", e => {
+    diaryDate = e.target.value || todayStr; sessionStorage.setItem("lb_ddate", diaryDate); renderDiary();
+  });
+  document.getElementById("moodRow").addEventListener("click", e => {
+    const b = e.target.closest(".mood-btn");
+    if (!b) return;
+    diaryMood = b.dataset.mood;
+    document.querySelectorAll(".mood-btn").forEach(x => x.classList.toggle("active", x.dataset.mood === diaryMood));
+  });
+  document.getElementById("btnSaveDiary").addEventListener("click", () => {
     const good = document.getElementById("diaryGood").value.trim();
     const body = document.getElementById("diaryBody").value.trim();
-    if (!good && !body) { toast("한 줄이라도 적어 주세요"); return; }
-    localStorage.setItem("diary:" + diaryDate, JSON.stringify({ date: diaryDate, mood: diaryMood, good, body, updatedAt: new Date().toISOString() }));
-    toast("[시스템] 헌터 일지 저장 +20 XP");
+    if (!good && !body && !diaryMood) { toast("내용이나 컨디션을 하나 입력해 주세요"); return; }
+    localStorage.setItem("diary:" + diaryDate, JSON.stringify({ mood: diaryMood, good, body }));
+    toast("[시스템] 헌터일지 저장 완료 (+20 XP)");
     renderDiary();
   });
-  document.getElementById("btnDiaryDel").addEventListener("click", () => {
-    localStorage.removeItem("diary:" + diaryDate);
-    document.getElementById("diaryGood").value = ""; document.getElementById("diaryBody").value = "";
-    toast("[시스템] 일지 삭제 완료"); renderDiary();
-  });
-  document.getElementById("diaryList").addEventListener("click", e => {
-    const it = e.target.closest("[data-dload]");
-    if (it) { loadDiaryForm(it.dataset.dload); window.scrollTo({ top: 0, behavior: "smooth" }); }
-  });
 
-  document.getElementById("typeExp").addEventListener("click", () => { txType = "exp"; document.getElementById("typeExp").className = "active exp"; document.getElementById("typeInc").className = ""; fillCatSelect(); });
-  document.getElementById("typeInc").addEventListener("click", () => { txType = "inc"; document.getElementById("typeInc").className = "active inc"; document.getElementById("typeExp").className = ""; fillCatSelect(); });
-  function shiftMonth(delta) {
+  document.querySelector(".seg").addEventListener("click", e => {
+    const b = e.target.closest("[data-txtype]");
+    if (!b) return;
+    txType = b.dataset.txtype;
+    document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("active", x.dataset.txtype === txType));
+    document.querySelectorAll(".seg button").forEach(x => x.classList.toggle(x.dataset.txtype, true));
+    fillTxCats();
+  });
+  function shiftYM(delta) {
     const [y, m] = viewYM.split("-").map(Number);
-    viewYM = ymKey(new Date(y, m - 1 + delta, 1));
-    sessionStorage.setItem("lb_ym", viewYM); renderLedger();
+    const d = new Date(y, m - 1 + delta, 1);
+    viewYM = ymKey(d); sessionStorage.setItem("lb_ym", viewYM); renderLedger();
   }
-  document.getElementById("prevMonth").addEventListener("click", () => shiftMonth(-1));
-  document.getElementById("nextMonth").addEventListener("click", () => shiftMonth(1));
+  document.getElementById("ymPrev").addEventListener("click", () => shiftYM(-1));
+  document.getElementById("ymNext").addEventListener("click", () => shiftYM(1));
   document.getElementById("btnAddTx").addEventListener("click", () => {
     const amount = Number(document.getElementById("txAmount").value);
-    if (!amount || amount <= 0) { toast("금액을 입력해 주세요"); return; }
+    if (!amount || amount <= 0) { toast("금액을 숫자로 입력해 주세요"); return; }
     const date = document.getElementById("txDate").value || todayStr;
-    const id = "t_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
-    localStorage.setItem("tx:" + id, JSON.stringify({ id, date, type: txType, amount: Math.round(amount), cat: document.getElementById("txCat").value, memo: document.getElementById("txMemo").value.trim() }));
+    const id = "t_" + Date.now();
+    localStorage.setItem("tx:" + id, JSON.stringify({ id, date, type: txType, cat: document.getElementById("txCat").value, amount, memo: document.getElementById("txMemo").value.trim() }));
     viewYM = date.slice(0, 7); sessionStorage.setItem("lb_ym", viewYM);
     document.getElementById("txAmount").value = ""; document.getElementById("txMemo").value = "";
-    toast("[시스템] " + (txType === "inc" ? "수입" : "지출") + " 기록 완료");
+    toast("[시스템] 골드장부 기록 완료!");
     renderLedger();
   });
-  document.getElementById("panel-ledger").addEventListener("click", e => {
-    const td = e.target.closest("[data-txdel]");
-    if (td) { localStorage.removeItem("tx:" + td.dataset.txdel); toast("[시스템] 내역 삭제"); renderLedger(); }
+  document.getElementById("txList").addEventListener("click", e => {
+    const del = e.target.closest("[data-txdel]");
+    if (!del) return;
+    localStorage.removeItem("tx:" + del.dataset.txdel);
+    toast("[시스템] 내역 삭제");
+    renderLedger();
   });
 
-  document.getElementById("btnExportJson").addEventListener("click", function () {
-    const data = {};
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k) data[k] = localStorage.getItem(k); }
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    this.href = url; this.download = "2027-system-backup-" + todayStr + ".json";
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    toast("[시스템] 세이브 백업 준비 완료");
+  document.getElementById("btnExport").addEventListener("click", () => {
+    const dump = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k) dump[k] = localStorage.getItem(k);
+    }
+    const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "2027-system-backup-" + todayStr + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    toast("[시스템] 세이브 백업 파일 생성 완료");
   });
-  document.getElementById("importJsonInput").addEventListener("change", e => {
-    const f = e.target.files && e.target.files[0]; if (!f) return;
+  document.getElementById("importFile").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const obj = JSON.parse(String(reader.result));
-        if (!obj || typeof obj !== "object") throw new Error("bad");
+        const obj = JSON.parse(String(reader.result || "{}"));
         Object.keys(obj).forEach(k => localStorage.setItem(k, String(obj[k])));
         toast("[시스템] 세이브 복원 완료!");
         renderGoals(); renderDaily(); renderDiary(); renderLedger();
@@ -1345,8 +1686,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
     reader.readAsText(f);
   });
 
-  document.getElementById("txDate").value = todayStr;
-  fillCatSelect();
+  // Wide layout (>= 720px) via matchMedia (no CSS media queries in this file)
+  const wideQuery = window.matchMedia("(min-width: 720px)");
+  function syncWideLayout() { document.documentElement.setAttribute("data-winwide", wideQuery.matches ? "1" : "0"); }
+  syncWideLayout();
+  if (wideQuery.addEventListener) wideQuery.addEventListener("change", syncWideLayout);
+  else if (wideQuery.addListener) wideQuery.addListener(syncWideLayout);
+
+  // Init
   renderHeroBadge();
   renderGoals();
   renderDaily();
