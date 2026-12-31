@@ -905,7 +905,104 @@ textarea { min-height: 92px; resize: vertical; }
 .log-item:last-child { border-bottom: none; }
 .log-date { font-family: var(--font-mono); font-size: 11px; color: #7c2d12; font-weight: 800; }
 .log-good { font-size: 13px; font-weight: 800; color: #92400e; margin-top: 2px; }
-.log-body { font-size: 13px; color: #36200d; margin-top: 3px; line-height: 1.5; white-space: pre-wrap; }
+.log-body { font-size: 13px; color: #36200d; margin-top: 4px; line-height: 1.55; white-space: pre-wrap; }
+.diary-month-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(112, 66, 20, 0.24);
+  min-width: 0;
+  -webkit-overflow-scrolling: touch;
+}
+.d-month-chip {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 74, 30, 0.45);
+  background: rgba(255, 249, 232, 0.62);
+  color: #4a2810;
+  font-family: "Hahmlet", Georgia, serif;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.d-month-chip.active {
+  background: linear-gradient(135deg, #991b1b, #6f1515);
+  border-color: #d97706;
+  color: #fef3c7;
+  box-shadow: 0 2px 8px rgba(127, 29, 29, 0.35);
+}
+.d-month-chip span { opacity: 0.82; font-family: var(--font-mono); font-size: 11px; margin-left: 3px; }
+.d-row {
+  border-bottom: 1px dashed rgba(112, 66, 20, 0.32);
+}
+.d-row:last-child { border-bottom: none; }
+.d-row-head {
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 4px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  font-family: "Hahmlet", Georgia, serif;
+  color: #3a2310;
+}
+.d-row-head:active { background: rgba(120, 74, 30, 0.08); border-radius: 8px; }
+.d-row-date {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: #7c2d12;
+  min-width: 44px;
+}
+.d-row-mood { flex: 0 0 auto; font-size: 15px; line-height: 1; width: 20px; text-align: center; }
+.d-row-preview {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3a2310;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.d-row-chev { flex: 0 0 auto; font-size: 12px; color: #7c4a1d; font-weight: 900; padding-left: 2px; }
+.d-row-detail {
+  padding: 6px 10px 11px;
+  margin: 0 2px 8px;
+  border-radius: 9px;
+  background: rgba(255, 250, 235, 0.56);
+  border: 1px solid rgba(120, 74, 30, 0.28);
+}
+.d-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.d-act-btn {
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(120, 74, 30, 0.48);
+  background: rgba(255, 249, 232, 0.85);
+  color: #4a2810;
+  font-family: "Hahmlet", Georgia, serif;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.d-act-btn.del { border-color: rgba(153, 27, 27, 0.48); color: #7f1d1d; }
+.d-act-btn.del.armed { background: #991b1b; border-color: #7f1d1d; color: #fef2f2; }
 .parchment-card .empty-note { color: rgba(92, 58, 26, 0.72); }
 
 /* Ledger — Wandering Merchant's Treasure Shop */
@@ -1213,10 +1310,12 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
           <button type="button" class="btn btn-wax" id="btnSaveDiary">붉은 인장 찍고 저장 (+20 XP)</button>
         </div>
       </div>
-      <div class="parchment-card">
-        <div class="parchment-head" style="margin-bottom:4px;">
+      <div class="parchment-card" style="min-width:0;">
+        <div class="parchment-head" style="margin-bottom:6px;">
           <div class="wax-seal-title"><span class="wax-seal" style="background:radial-gradient(circle at 35% 30%,#b45309,#78350f 65%,#451a03);border-color:#fde68a;">誌</span><span>봉인된 기록 보관함</span></div>
+          <span class="section-meta" id="diaryFilterMeta"></span>
         </div>
+        <div class="diary-month-bar" id="diaryMonthBar"></div>
         <div id="diaryList"></div>
       </div>
     </div>
@@ -1469,6 +1568,9 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
   let selectedDate = sessionStorage.getItem("lb_date") || todayStr;
   let diaryDate = sessionStorage.getItem("lb_ddate") || todayStr;
   let diaryMood = "";
+  let diaryFilterYM = sessionStorage.getItem("lb_dym") || "";
+  let diaryOpenDate = null;
+  let diaryArmDel = null;
   let viewYM = sessionStorage.getItem("lb_ym") || ymKey(todayObj);
   let txType = "exp";
   let openCatKey = null;
@@ -1727,8 +1829,70 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
 
     const logs = getDiaries();
     document.getElementById("diaryCountMeta").textContent = "총 " + logs.length + "편";
-    document.getElementById("diaryList").innerHTML = logs.length
-      ? logs.slice(0, 20).map(l => `<div class="log-item"><div class="log-date">${escHtml(l.date)} ${escHtml(l.mood || "")}</div>${l.good ? `<div class="log-good">★ ${escHtml(l.good)}</div>` : ""}${l.body ? `<div class="log-body">${escHtml(l.body)}</div>` : ""}</div>`).join("")
+
+    // Build month index newest first
+    const monthCounts = {};
+    logs.forEach(l => {
+      const m = (l.date || "").slice(0, 7);
+      if (m) monthCounts[m] = (monthCounts[m] || 0) + 1;
+    });
+    const months = Object.keys(monthCounts).sort((a, b) => b.localeCompare(a));
+
+    if (months.length === 0) {
+      diaryFilterYM = "";
+    } else if (!diaryFilterYM || (diaryFilterYM !== "all" && !monthCounts[diaryFilterYM])) {
+      diaryFilterYM = months[0];
+      sessionStorage.setItem("lb_dym", diaryFilterYM);
+    }
+
+    const barEl = document.getElementById("diaryMonthBar");
+    if (months.length > 0) {
+      const chips = months.map(m => {
+        const label = m.slice(0, 4) === String(todayObj.getFullYear()) ? (Number(m.slice(5, 7)) + "월") : (m.slice(2, 4) + "." + m.slice(5, 7));
+        return `<button type="button" class="d-month-chip ${diaryFilterYM === m ? "active" : ""}" data-dym="${escHtml(m)}">${escHtml(label)}<span>${monthCounts[m]}</span></button>`;
+      });
+      if (months.length > 1) {
+        chips.push(`<button type="button" class="d-month-chip ${diaryFilterYM === "all" ? "active" : ""}" data-dym="all">전체<span>${logs.length}</span></button>`);
+      }
+      barEl.innerHTML = chips.join("");
+      barEl.style.display = "flex";
+    } else {
+      barEl.innerHTML = "";
+      barEl.style.display = "none";
+    }
+
+    const shown = diaryFilterYM === "all" ? logs : logs.filter(l => (l.date || "").startsWith(diaryFilterYM));
+    const filterMetaEl = document.getElementById("diaryFilterMeta");
+    if (filterMetaEl) {
+      filterMetaEl.textContent = logs.length
+        ? (diaryFilterYM === "all" ? ("전체 " + shown.length + "편") : (diaryFilterYM + " · " + shown.length + "편"))
+        : "";
+    }
+
+    document.getElementById("diaryList").innerHTML = shown.length
+      ? shown.map(l => {
+          const isOpen = diaryOpenDate === l.date;
+          const isArmed = diaryArmDel === l.date;
+          const shortDate = diaryFilterYM === "all" ? (l.date || "").slice(2).replace(/-/g, ".") : (l.date || "").slice(5).replace("-", ".");
+          const rawPreview = (l.good || (l.body || "").split("\n")[0] || "(컨디션 기록만 있음)").trim();
+          return `<div class="d-row">
+            <button type="button" class="d-row-head" data-dtoggle="${escHtml(l.date)}" aria-expanded="${isOpen ? "true" : "false"}">
+              <span class="d-row-date">${escHtml(shortDate)}</span>
+              <span class="d-row-mood">${escHtml(l.mood || "·")}</span>
+              <span class="d-row-preview">${escHtml(rawPreview)}</span>
+              <span class="d-row-chev">${isOpen ? "▴" : "▾"}</span>
+            </button>
+            ${isOpen ? `<div class="d-row-detail">
+              <div class="log-date">${escHtml(l.date)} ${escHtml(l.mood || "")}</div>
+              ${l.good ? `<div class="log-good">★ ${escHtml(l.good)}</div>` : ""}
+              ${l.body ? `<div class="log-body">${escHtml(l.body)}</div>` : ""}
+              <div class="d-row-actions">
+                <button type="button" class="d-act-btn" data-dedit="${escHtml(l.date)}">편집</button>
+                <button type="button" class="d-act-btn del ${isArmed ? "armed" : ""}" data-ddel="${escHtml(l.date)}">${isArmed ? "한 번 더 눌러 삭제" : "삭제"}</button>
+              </div>
+            </div>` : ""}
+          </div>`;
+        }).join("")
       : '<div class="empty-note">첫 양피지 기록을 남겨 +20 XP를 받아 보세요!</div>';
     renderStatus();
   }
@@ -1895,8 +2059,58 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
     const body = document.getElementById("diaryBody").value.trim();
     if (!good && !body && !diaryMood) { toast("내용이나 컨디션을 하나 입력해 주세요"); return; }
     localStorage.setItem("diary:" + diaryDate, JSON.stringify({ mood: diaryMood, good, body }));
+    diaryFilterYM = diaryDate.slice(0, 7);
+    sessionStorage.setItem("lb_dym", diaryFilterYM);
+    diaryOpenDate = diaryDate;
+    diaryArmDel = null;
     toast("[시스템] 헌터일지 저장 완료 (+20 XP)");
     renderDiary();
+  });
+
+  document.getElementById("diaryMonthBar").addEventListener("click", e => {
+    const b = e.target.closest("[data-dym]");
+    if (!b) return;
+    diaryFilterYM = b.dataset.dym;
+    sessionStorage.setItem("lb_dym", diaryFilterYM);
+    diaryOpenDate = null;
+    diaryArmDel = null;
+    renderDiary();
+  });
+
+  document.getElementById("diaryList").addEventListener("click", e => {
+    const toggleBtn = e.target.closest("[data-dtoggle]");
+    if (toggleBtn) {
+      const ds = toggleBtn.dataset.dtoggle;
+      diaryOpenDate = diaryOpenDate === ds ? null : ds;
+      diaryArmDel = null;
+      renderDiary();
+      return;
+    }
+    const editBtn = e.target.closest("[data-dedit]");
+    if (editBtn) {
+      diaryDate = editBtn.dataset.dedit;
+      sessionStorage.setItem("lb_ddate", diaryDate);
+      diaryArmDel = null;
+      renderDiary();
+      const inputEl = document.getElementById("diaryGood");
+      if (inputEl && inputEl.scrollIntoView) inputEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      toast(diaryDate + " 기록을 불러왔어요");
+      return;
+    }
+    const delBtn = e.target.closest("[data-ddel]");
+    if (delBtn) {
+      const ds = delBtn.dataset.ddel;
+      if (diaryArmDel !== ds) {
+        diaryArmDel = ds;
+        renderDiary();
+        return;
+      }
+      localStorage.removeItem("diary:" + ds);
+      diaryArmDel = null;
+      if (diaryOpenDate === ds) diaryOpenDate = null;
+      toast("기록을 삭제했어요");
+      renderDiary();
+    }
   });
 
   document.querySelector(".seg").addEventListener("click", e => {
