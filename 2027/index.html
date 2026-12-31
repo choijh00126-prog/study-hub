@@ -9,7 +9,7 @@
 <style>
 /*
   2027 시스템 상태창 (Solo Leveling Adventure Edition)
-  - 6 Elemental Dungeon Gates (공부 뇌전 / 영어 폭풍 / 주식 심해 / 운동 화염 / 청춘 달빛 / 취미 황금)
+  - 6 Elemental Dungeon Gates (공부 뇌전 / 영어 폭풍 / 주식 황금 / 운동 화염 / 청춘 달빛 / 취미 심해)
   - One-screen 6-gate world map (2×3 grid on mobile, 3×2 grid on wide)
   - Tap any dungeon gate -> Full-screen cinematic Raid Sheet with Boss HP bar & 2 missions
   - Exact 12 total missions (6 × 2 = 36,000 XP -> LV.73 그림자 군주!)
@@ -1115,10 +1115,10 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
       <div class="stats-strip">
         <div class="st-chip"><div class="k"><i class="dot" style="background:#38bdf8"></i>공부</div><div class="v" id="stStudy">LV.1</div><div class="ch-xp-mini"><i id="barStudy" style="width:0%;background:#38bdf8"></i></div></div>
         <div class="st-chip"><div class="k"><i class="dot" style="background:#a78bfa"></i>영어</div><div class="v" id="stLang">LV.1</div><div class="ch-xp-mini"><i id="barLang" style="width:0%;background:#a78bfa"></i></div></div>
-        <div class="st-chip"><div class="k"><i class="dot" style="background:#2dd4bf"></i>주식</div><div class="v" id="stMoney">LV.1</div><div class="ch-xp-mini"><i id="barMoney" style="width:0%;background:#2dd4bf"></i></div></div>
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#fbbf24"></i>주식</div><div class="v" id="stMoney">LV.1</div><div class="ch-xp-mini"><i id="barMoney" style="width:0%;background:#fbbf24"></i></div></div>
         <div class="st-chip"><div class="k"><i class="dot" style="background:#f97316"></i>운동</div><div class="v" id="stBody">LV.1</div><div class="ch-xp-mini"><i id="barBody" style="width:0%;background:#f97316"></i></div></div>
         <div class="st-chip"><div class="k"><i class="dot" style="background:#f472b6"></i>청춘</div><div class="v" id="stYouth">LV.1</div><div class="ch-xp-mini"><i id="barYouth" style="width:0%;background:#f472b6"></i></div></div>
-        <div class="st-chip"><div class="k"><i class="dot" style="background:#fbbf24"></i>취미</div><div class="v" id="stHobby">LV.1</div><div class="ch-xp-mini"><i id="barHobby" style="width:0%;background:#fbbf24"></i></div></div>
+        <div class="st-chip"><div class="k"><i class="dot" style="background:#2dd4bf"></i>취미</div><div class="v" id="stHobby">LV.1</div><div class="ch-xp-mini"><i id="barHobby" style="width:0%;background:#2dd4bf"></i></div></div>
       </div>
       <div class="hero-meta">
         <div class="hm"><span>일일</span><b id="statToday">0/9</b></div>
@@ -1164,10 +1164,10 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
           <select id="newDailyCat">
             <option value="공부">공부 · 뇌전</option>
             <option value="영어">영어 · 폭풍</option>
-            <option value="주식">주식 · 심해</option>
+            <option value="주식">주식 · 황금</option>
             <option value="운동">운동 · 화염</option>
             <option value="청춘">청춘 · 달빛</option>
-            <option value="취미">취미 · 황금</option>
+            <option value="취미">취미 · 심해</option>
           </select>
         </div>
         <button class="btn btn-ghost" id="btnAddDaily" type="button">일일 퀘스트 등록</button>
@@ -1317,10 +1317,10 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
         <select id="newGoalCat">
           <option value="career">⚡ 뇌전 · 공부</option>
           <option value="lang">🌪️ 폭풍 · 영어</option>
-          <option value="money">🌊 심해 · 주식</option>
+          <option value="money">🏔️ 황금 · 주식</option>
           <option value="body">🔥 화염 · 운동</option>
           <option value="youth">🌙 달빛 · 청춘</option>
-          <option value="hobby">🏔️ 황금 · 취미</option>
+          <option value="hobby">🌊 심해 · 취미</option>
         </select>
         <select id="newGoalTier">
           <option value="mid">B급 게이트 (+1,000 XP)</option>
@@ -1363,10 +1363,10 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
   const CATS = [
     { key: "career", stat: "공부", element: "⚡ 뇌전", name: "뇌전의 서고", bossAlias: "아케인 골렘",    img: "assets/boss-thunder.jpg", color: "#38bdf8", border: "rgba(56,189,248,0.75)", glow: "rgba(56,189,248,0.28)", hint: "자격증 30분 · 독서 10분" },
     { key: "lang",   stat: "영어", element: "🌪️ 폭풍", name: "폭풍의 제단", bossAlias: "천공의 용",      img: "assets/boss-wind.jpg",    color: "#a78bfa", border: "rgba(167,139,250,0.75)", glow: "rgba(167,139,250,0.28)", hint: "영어·일본어 15분" },
-    { key: "money",  stat: "주식", element: "🌊 심해", name: "심해의 금고", bossAlias: "빙하 리바이어던", img: "assets/boss-water.jpg",   color: "#2dd4bf", border: "rgba(45,212,191,0.82)", glow: "rgba(45,212,191,0.30)", hint: "오늘 지출 기록" },
+    { key: "money",  stat: "주식", element: "🏔️ 황금", name: "황금의 동굴", bossAlias: "수정 수호자",    img: "assets/boss-earth.jpg",   color: "#fbbf24", border: "rgba(251,191,36,0.82)", glow: "rgba(251,191,36,0.30)", hint: "오늘 지출 기록" },
     { key: "body",   stat: "운동", element: "🔥 화염", name: "화염의 성",   bossAlias: "마그마 기사",    img: "assets/boss-fire.jpg",    color: "#fb923c", border: "rgba(249,115,22,0.75)", glow: "rgba(249,115,22,0.28)", hint: "운동 30분 · 식단 관리" },
     { key: "youth",  stat: "청춘", element: "🌙 달빛", name: "달빛의 정원", bossAlias: "월하의 여우",    img: "assets/boss-moon.jpg",    color: "#f472b6", border: "rgba(244,114,182,0.80)", glow: "rgba(244,114,182,0.28)", hint: "매일 자기관리" },
-    { key: "hobby",  stat: "취미", element: "🏔️ 황금", name: "황금의 동굴", bossAlias: "수정 수호자",    img: "assets/boss-earth.jpg",   color: "#fbbf24", border: "rgba(251,191,36,0.75)", glow: "rgba(251,191,36,0.26)", hint: "기타 10분 연습" }
+    { key: "hobby",  stat: "취미", element: "🌊 심해", name: "심해의 선율", bossAlias: "빙하 리바이어던", img: "assets/boss-water.jpg",   color: "#2dd4bf", border: "rgba(45,212,191,0.78)", glow: "rgba(45,212,191,0.28)", hint: "기타 10분 연습" }
   ];
 
   // Exactly 6 Dungeons × 2 Missions = 12 Total (36,000 XP -> LV.73 그림자 군주!)
@@ -1386,8 +1386,8 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
     { id: "b_yth_mid",    cat: "youth",  tier: "mid",  xp: 1000, title: "게스트하우스 가보기", note: "6개월 목표 · 낯선 곳에서 새로운 사람과 하룻밤" },
     { id: "b_yth_final",  cat: "youth",  tier: "boss", xp: 5000, title: "일본 혼술바 가기", note: "1년 최종 · 현지 밤거리에 앉아 즐기는 청춘 낭만" },
 
-    { id: "b_hob_mid1",   cat: "hobby",  tier: "mid",  xp: 1000, title: "기타 1절 & 사진 40장", note: "6개월 목표 · 손끝의 리듬과 프레임에 담는 일상" },
-    { id: "b_hob_final",  cat: "hobby",  tier: "boss", xp: 5000, title: "기타 1곡 완주 + 연말 포토북", note: "1년 최종 · 소리와 기록으로 남기는 나만의 작품" }
+    { id: "b_hob_mid1",   cat: "hobby",  tier: "mid",  xp: 1000, title: "기타 1곡 완주", note: "6개월 목표 · 코드와 리듬을 익혀 첫 한 곡 완성" },
+    { id: "b_hob_final",  cat: "hobby",  tier: "boss", xp: 5000, title: "기타 3곡 완주", note: "1년 최종 · 자유롭게 연주하는 나만의 레퍼토리" }
   ];
 
   const DEFAULT_MINIONS = [
