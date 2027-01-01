@@ -1234,8 +1234,8 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
     </div>
   </header>
 
-  <!-- TAB 1: 6-DUNGEON WORLD MAP (DEFAULT SCREEN!) -->
-  <section class="panel active" id="panel-goals">
+  <!-- TAB 1: 6-DUNGEON WORLD MAP -->
+  <section class="panel" id="panel-goals">
     <div class="map-head">
       <h2 class="map-title">[월드맵] 6대 원소 던전 — 탭하여 입장</h2>
       <span class="map-sub" id="goalCountMeta">0/12 토벌</span>
@@ -1246,8 +1246,8 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
     </div>
   </section>
 
-  <!-- TAB 2: DAILY QUESTS -->
-  <section class="panel" id="panel-daily">
+  <!-- TAB 2: DAILY QUESTS (DEFAULT SCREEN!) -->
+  <section class="panel active" id="panel-daily">
     <div class="section-head">
       <h2 class="section-title" id="dailyDateHeading">[일일 퀘스트] 오늘의 수련</h2>
       <span class="streak-chip" id="streakChip">연속 0일</span>
@@ -1445,13 +1445,13 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
 <!-- BOTTOM NAV -->
 <nav class="nav">
   <div class="nav-inner">
-    <button class="nav-btn active" type="button" data-tab="goals">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M12 22V12"/><path d="M21 7l-9 5-9-5"/></svg>
-      <span>던전</span>
-    </button>
-    <button class="nav-btn" type="button" data-tab="daily">
+    <button class="nav-btn active" type="button" data-tab="daily">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.3 2.4 2.4 4.8-5"/></svg>
       <span>일일퀘스트</span>
+    </button>
+    <button class="nav-btn" type="button" data-tab="goals">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M12 22V12"/><path d="M21 7l-9 5-9-5"/></svg>
+      <span>던전</span>
     </button>
     <button class="nav-btn" type="button" data-tab="diary">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
@@ -1564,7 +1564,7 @@ html[data-winwide="1"] .two-col { display: grid; grid-template-columns: 1fr 1fr;
 
   const todayObj = new Date();
   const todayStr = isoDate(todayObj);
-  let activeTab = sessionStorage.getItem("lb_tab") || "goals";
+  let activeTab = sessionStorage.getItem("lb_tab") || "daily";
   let selectedDate = sessionStorage.getItem("lb_date") || todayStr;
   let diaryDate = sessionStorage.getItem("lb_ddate") || todayStr;
   let diaryMood = "";
